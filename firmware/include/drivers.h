@@ -1,0 +1,33 @@
+#ifndef DRIVERS_H
+#define DRIVERS_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include "board.h"
+
+/* USART3 / CAT port, interrupt driven ring buffers */
+bool uart_init(uint32_t baud);
+int  uart_getc(void);                         /* -1 if empty */
+void uart_write(const char *s, size_t n);
+void uart_puts(const char *s);
+bool uart_tx_idle(void);
+
+/* ADC1 continuous scan with DMA, 12 ranks (see enum adc_rank).
+ * cb is called from the DMA interrupt after every complete scan
+ * (about 3.5 kHz, like stock) with a stable copy of the 12 samples. */
+typedef void (*adc_pass_cb_t)(const uint16_t raw[ADC_RANKS]);
+bool adc_init(adc_pass_cb_t cb);
+uint16_t adc_raw(enum adc_rank r);
+
+/* DAC channel 1 (PA4): ALC output to the radio */
+bool dac_init(uint16_t initial);
+void dac_set(uint16_t value);                  /* 12 bit, safe from IRQ */
+
+/* TIM1 PWM: fan on CH2 (PA9), LCD backlight dimming on CH3 (PA10) */
+#define PWM_ARR 5000U
+bool pwm_init(void);
+void pwm_set_fan(uint16_t ccr);                /* 0..PWM_ARR */
+void backlight_set(uint8_t percent);           /* stock: 90 %, PB3 on */
+
+#endif

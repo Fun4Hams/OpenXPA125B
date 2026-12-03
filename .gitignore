@@ -1,0 +1,24 @@
+# key material: never commit
+keys/*
+!keys/README.md
+*.key
+
+# build output and firmware images
+.pio/
+build/
+*.xgf
+*.bin
+*.elf
+*.hex
+*.map
+
+# vendor files and dumps
+*.pdf
+ramdump*
+
+# editor / OS
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch
+.DS_Store
+__pycache__/

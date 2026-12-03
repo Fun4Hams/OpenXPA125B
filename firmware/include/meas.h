@@ -1,0 +1,55 @@
+/*
+ * Measurement, protection, ALC and fan control, with the same behaviour as
+ * the stock firmware (see ../docs/hardware-map.md).
+ * Runs in the ADC DMA interrupt after every scan (~3.5 kHz).
+ */
+#ifndef MEAS_H
+#define MEAS_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/* fault bits (same coding as stock), latched until PTT is released */
+#define FAULT_HIGH_REVERSE  0x01u
+#define FAULT_HIGH_SWR      0x02u
+#define FAULT_OVER_CURRENT  0x08u
+#define FAULT_LOW_EFF       0x10u
+#define FAULT_ALC_LOST      0x20u
+#define FAULT_OVER_DRIVE    0x40u
+
+#define DAC_ALC_IDLE        2730u      /* ~4.0 V on ACC pin 4 = no reduction */
+
+typedef struct {
+    float swr_in;       /* M0 */
+    float swr_out;      /* M1 */
+    float pin_rev;      /* M2  W */
+    float pin_fwd;      /* M3  W */
+    float pout_rev;     /* M4  W */
+    float pout_fwd;     /* M5  W */
+    float volt_mv;      /* M6  mV */
+    float curr_a;       /* M7  A */
+    float alc_ctl;      /* M8  DAC counts from the ALC loop */
+    float eff;          /* M9  */
+    float temp_c;       /* M10 degC */
+    float atu_metric;   /* M11 reflection metric (ATU_G while TUNE=1) */
+    float term_od;      /* M12 */
+    float term_t;       /* M14 */
+    float term_i;       /* M15 */
+    float alc_out;      /* M17 DAC value written */
+    float alc_integ;    /* M18 */
+} meas_t;
+
+void meas_init(void);
+void meas_pass(const uint16_t *raw);     /* ADC callback */
+
+/* inputs from the control loop */
+void meas_set_pa_on(bool on);             /* stock g_2000008D (PA ON setting) */
+void meas_set_tuning(bool on);            /* stock g_2000008C */
+
+/* outputs */
+extern volatile meas_t meas;
+uint32_t meas_faults(void);
+float meas_filtered(int rank);
+uint32_t meas_passes(void);
+
+#endif
