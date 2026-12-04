@@ -75,7 +75,7 @@ amp_result_t amp_set_cat_timeout(int s);   /* runs at the next admin pass */
 amp_result_t amp_set_band_mode(bool automatic);
 amp_result_t amp_set_band(int band);   /* switches to MANUAL */
 
-/* LCD backlight on/off (LCD_BL + dimming PWM), stored in EEPROM 0x014 */
+/* LCD backlight on/off (LCD_BL on PB3), stored in EEPROM 0x014 */
 bool amp_backlight_on(void);
 void amp_backlight_apply(void);         /* drive the outputs from the setting */
 amp_result_t amp_set_backlight(bool on);

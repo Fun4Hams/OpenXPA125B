@@ -24,11 +24,12 @@ uint16_t adc_raw(enum adc_rank r);
 bool dac_init(uint16_t initial);
 void dac_set(uint16_t value);                  /* 12 bit, safe from IRQ */
 
-/* TIM1 PWM: fan on CH2 (PA9), LCD backlight dimming on CH3 (PA10) */
+/* TIM1 PWM: fan on CH2 (PA9); CH3 (PA10) mirrors stock's backlight PWM,
+ * but PA10 is not connected on V1.03, so only PB3 (LCD_BL) has an effect */
 #define PWM_ARR 5000U
 bool pwm_init(void);
 void pwm_set_fan(uint16_t ccr);                /* 0..PWM_ARR */
 uint16_t pwm_get_fan(void);                    /* current CCR2 */
-void backlight_set(uint8_t percent);           /* stock: 90 %, PB3 on */
+void backlight_set(uint8_t percent);           /* stock: 90 % (PA10, n.c.), PB3 on; 0 = PB3 off */
 
 #endif

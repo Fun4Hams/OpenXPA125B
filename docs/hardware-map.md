@@ -43,12 +43,12 @@ Mode notation: `OUT_PP` push-pull output, `OUT_OD` open-drain output, `AF` alter
 | PA5 (30) | PA_ISEN | AN, ADC ch5 | PA supply current, current sense amplifier on 2 × 10 mΩ | input |
 | PA6, PA7 (31, 32) | n.c. | AN, ADC ch6, ch7 | sampled, unused | none |
 | PA9 (68) | FAN_PWM | AF_PP, TIM1_CH2 | fan PWM, 100 k pull-down | **low = fan off** |
-| PA10 (69) | (no net label) | AF_PP, TIM1_CH3 | LCD backlight dimming [inf] | low |
+| PA10 (69) | **not connected** (schematic V1.03) | AF_PP, TIM1_CH3 | stock runs 90 % PWM here, but the pin goes nowhere, so the backlight is not dimmed | low |
 | PA13 / PA14 | SWDIO / SWCLK | SWD | debug | none |
 | PB0 (35) | PA_TEMP | AN, ADC ch8 | heatsink temperature (see §4.6) | input |
 | PB1 (36) | **PA_PEN** | OUT_PP | **PA enable / TX**: switches the PA drain supply relay and the input/output T/R relays | **LOW** (bypass, PA unpowered) |
 | PB2 (37) | BOOT1 (10 k to GND) | OUT_PP | toggled once per measurement pass, handy scope test point | low |
-| PB3 (89) | LCD_BL | OUT_PP | LCD backlight on/off | high once running (OpenXPA125B: low if switched off with CAT `BL0`) |
+| PB3 (89) | LCD_BL | OUT_PP | LCD backlight on/off, straight to front panel connector P11 pin 14 (the driver is on the front panel board) | high once running (OpenXPA125B: low if switched off with CAT `BL0`) |
 | PB4 (90) | LCD_CS | OUT_PP | LCD chip select | high |
 | PB5 (91) | LCD_RESET | OUT_PP | LCD reset | high |
 | PB6 (92) | I2C1_SCL | OUT_OD, bit-banged | AT24C32 EEPROM | high |
@@ -109,7 +109,7 @@ port for XMODEM updates**, so the CAT interface shares it with the bootloader.
 | DAC ch1 (PA4) | software trigger | ALC |
 | SPI2 | master, mode 0, 8 bit, MSB first, PCLK1/32 = 1 MHz, software NSS | BU2152 relay shift register |
 | USART3 | stock: 4800 8N1. OpenXPA125B: 115200 8N1 | CAT jack |
-| TIM1 | PSC 71, ARR 5000, ≈178 Hz PWM. CH2 fan, CH3 backlight | |
+| TIM1 | PSC 71, ARR 5000, ≈178 Hz PWM. CH2 fan, CH3 on PA10 (n.c., stock "backlight" 90 %) | |
 | I2C1 | not used, the EEPROM is bit-banged | |
 
 ---
@@ -276,5 +276,5 @@ slave protocol in `firmware/docs/cat-protocol.md`.
 * Safe defaults: PA_PEN = 0, TUNE = 0, ATU_EN = 0 until settings are loaded, relay word 0 then one
   LPF bit, fan PWM 0, DAC 2730. **PWR_EN high early.** Never raise PA_PEN without exactly one LPF bit.
 * Keep the 140 ms hold-off after PTT and drop PA_PEN at once on release.
-* Verify on hardware before relying on them: the ADC pass rate (PB2), PA10 backlight routing,
+* Verify on hardware before relying on them: the ADC pass rate (PB2),
   the L/C relay order and the TUNE relay function.

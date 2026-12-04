@@ -73,7 +73,7 @@ static uint32_t cat_tx_t0;
  * not use that address; anything else (erased 0xFFFFFFFF) means on, which is
  * what stock always does. */
 #define EE_ADDR_BACKLIGHT 0x014u
-#define BACKLIGHT_PERCENT 90u           /* stock dimming level */
+#define BACKLIGHT_PERCENT 90u           /* stock TIM1 CH3 value (PA10, n.c.) */
 static int32_t backlight = 1;
 
 static void cat_tx_check(void)

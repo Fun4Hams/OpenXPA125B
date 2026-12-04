@@ -2,7 +2,9 @@
  * TIM1 PWM and DAC.
  *
  * TIM1 timing copied from stock: PSC = 71, ARR = 5000 (~178 Hz), PWM mode 1
- * with preload. CH2 (PA9) = fan, CH3 (PA10) = LCD backlight. Both start at 0.
+ * with preload. CH2 (PA9) = fan, CH3 (PA10) = stock's "backlight" PWM. Both start at 0.
+ * PA10 is not connected on board V1.03; CH3 is kept only to match stock.
+ * The backlight itself is switched on/off by LCD_BL (PB3).
  *
  * DAC channel 1 (PA4) drives the ALC line to the radio through U9 (gain 2).
  * Stock writes 2730 (~2.0 V, ~4.0 V on the ACC jack = no power reduction)

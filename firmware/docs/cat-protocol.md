@@ -54,7 +54,7 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | `ST` | | `ST<hhhh>;` | fault and warning flags (hex), see below |
 | `TX` | `TX0`/`TX1` | `TX1;` | key the amplifier over CAT, like the rear PTT input. `TX1` keys and must be **repeated before the timeout (`TO`) runs out**, otherwise the amp drops back to RX by itself. `TX0` releases at once. Rear PTT and CAT keying are OR-ed: either one keys the amp. All protections apply as with the PTT pin. This only switches the amplifier: the radio still has to transmit. Read gives the CAT keying state. |
 | `TO` | `TO1`..`TO600` | `TO010;` | CAT keying timeout in seconds, default 10. Stored in EEPROM (0x010, an address stock does not use). |
-| `BL` | `BL0`/`BL1` | `BL1;` | LCD backlight off/on (LCD_BL on PB3 and the dimming PWM at the stock 90 %). Stored in EEPROM (0x014, an address stock does not use); default on. When off, only `BL1` turns it back on. |
+| `BL` | `BL0`/`BL1` | `BL1;` | LCD backlight off/on (LCD_BL on PB3; no dimming). Stored in EEPROM (0x014, an address stock does not use); default on. When off, only `BL1` turns it back on. |
 | `FP` | | `FP<d>,<ccr>;` | fan PWM output (PA9, TIM1 CH2) as set by the stock fan curve: duty in 0.1 % (0..1000) and the raw compare value (0..5000). Example `FP350,1750;` = 35 %. Read only. |
 | `FR` | | `FR<rpm>,<p>;` | fan tachometer (PC9, FAN_SPEED1): speed in RPM assuming 2 pulses per revolution, and tacho pulses per second ×10. Updated about once per second. `FR0,0;` = fan stopped or no tacho signal. Read only. |
 | `PT` | | `PT0;` / `PT1;` | amplifier keyed (debounced rear PTT or CAT `TX1`) |

@@ -50,7 +50,7 @@ typedef struct {
  * Peripheral pins (mode set in board_init_safe(), owned by their drivers):
  *   PB10/PB11  USART3 TX/RX   -> CAT jack (also used by the vendor XMODEM loader)
  *   PB13/PB15  SPI2 SCK/MOSI  -> BU2152 relay shift registers
- *   PA9/PA10   TIM1 CH2/CH3   -> FAN_PWM / LCD backlight dimming
+ *   PA9/PA10   TIM1 CH2/CH3   -> FAN_PWM / stock backlight PWM (PA10 not connected)
  *   PA4        DAC1           -> ALC output to the radio (left analog = hi-Z)
  */
 
