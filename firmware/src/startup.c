@@ -87,7 +87,36 @@ const void *const vector_table[76] = {
     [16 + USART3_IRQn] = USART3_IRQHandler,
 };
 
-void Reset_Handler(void)
+/*
+ * CAT "UP1;" leaves a magic at 0x2000FFF0 and resets (see bootjump.c). The
+ * check runs first, without stack or RAM init, so the bootloader's RAM is
+ * still intact when its update routine is re-entered.
+ */
+void bootjump_trampoline(void) __attribute__((noreturn));
+static void Reset_Handler_C(void) __attribute__((noreturn, used));
+
+__attribute__((naked, noreturn)) void Reset_Handler(void)
+{
+    __asm volatile(
+        "ldr  r0, =0x2000FFF0   \n"
+        "ldr  r1, [r0]          \n"
+        "ldr  r2, =0x55504454   \n"
+        "cmp  r1, r2            \n"
+        "bne  1f                \n"
+        "ldr  r1, [r0, #4]      \n"
+        "ldr  r2, =0xAAAFBBAB   \n"
+        "cmp  r1, r2            \n"
+        "bne  1f                \n"
+        "movs r1, #0            \n"
+        "str  r1, [r0]          \n"
+        "str  r1, [r0, #4]      \n"
+        "b    bootjump_trampoline \n"
+        "1:                     \n"
+        "b    Reset_Handler_C   \n"
+        ".ltorg                 \n");
+}
+
+static void Reset_Handler_C(void)
 {
     __disable_irq();
 

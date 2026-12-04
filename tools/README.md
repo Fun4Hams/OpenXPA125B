@@ -39,16 +39,3 @@ Generates `firmware/src/temp_table.c` from the sensor models described in the sc
 ```
 python3 tools/gen_temp_table.py > firmware/src/temp_table.c
 ```
-
-## dump_bootloader.py: read the vendor bootloader
-
-Reads the 16 KB vendor bootloader (0x08000000..0x08003FFF) through the read-only CAT command
-`RB` (OpenXPA125B 0.2.9 or later) into `boot.bin`, for analysis. Nothing is written to the
-amplifier's flash. Needs `pyserial` for the live mode.
-
-```
-python3 tools/dump_bootloader.py --port /dev/tty.usbserial-XXXX -o boot.bin
-python3 tools/dump_bootloader.py --from-log capture.txt -o boot.bin   # from a terminal log
-```
-
-`boot.bin` is vendor code: keep it to yourself, do not commit or publish it.

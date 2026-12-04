@@ -17,7 +17,7 @@ board's net labels and parts, **[inf]** inferred, to be checked on hardware.
 | MCU | STM32F103VET6, LQFP100, 512 KiB flash, 64 KiB SRAM [sch] |
 | Bootloader | 0x0800_0000 to 0x0800_3FFF (16 KiB, vendor XMODEM updater). Not part of an update file, never touched by OpenXPA125B |
 | Application | linked at **0x0800_4000**, vector table there (VTOR = 0x08004000) |
-| Initial SP | the bootloader only starts an application whose initial stack pointer is at or below 0x2000_8428. OpenXPA125B uses 0x2000_8000 and the lower 32 KiB of SRAM |
+| Initial SP | the bootloader (V1.0.00) only checks `(SP & 0x2FFE0000) == 0x20000000` before it jumps. OpenXPA125B uses 0x2000_8000 and the lower 32 KiB of SRAM; 0x2000_FFF0 holds the CAT update marker (see below) |
 | Watchdog | not used [obs] |
 
 ### Clocks [obs]
@@ -96,6 +96,17 @@ wrong level: PE3, PE4, PE5, PB1, PB3 := 0; PB4..PB8, PB12, PB14, PC11, PC12, PD0
 
 TX (PB10) and RX (PB11) on tip and ring, GND on the sleeve. **The vendor bootloader uses the same
 port for XMODEM updates**, so the CAT interface shares it with the bootloader.
+
+### Vendor bootloader V1.0.00 (Sep 5 2018), as read from a unit
+
+* At power-on it sets PWR_EN, PA_PEN low, then samples PA (PB9) and BAND (PE0) every ≈5 ms. Both held
+  for more than ≈55 ms: menu "UPDATE" (PA) / "EXIT" (ATU). Otherwise it releases PWR_EN and jumps to
+  0x0800_4000 (VTOR is left at 0x0800_0000; the application sets its own).
+* There is no software trigger (no RAM, backup register, EEPROM or UART check).
+* With no valid application it does not enter the update mode; it hangs with PWR_EN still high.
+* UPDATE erases 0x0800_4000..0x0807_C7FF, then receives XMODEM-1K on USART3 at 115200 8N1.
+* OpenXPA125B's CAT `UP1` re-enters that update routine after a reset (`firmware/src/bootjump.c`),
+  only if the bootloader's CRC-32 is 0x4963BFD4.
 
 ---
 

@@ -3,7 +3,7 @@
 Open source replacement firmware for the **Xiegu XPA125B** HF/6 m power amplifier, with a
 CAT interface on the rear 3.5 mm jack.
 
-> **Status: 0.2.9, experimental, not yet tested on hardware.** Read the disclaimer below before
+> **Status: 0.3.0, experimental, not yet tested on hardware.** Read the disclaimer below before
 > you flash anything.
 
 It keeps the stock behaviour (display, front keys, band filter switching in AUTO or MANUAL mode,
@@ -19,6 +19,7 @@ a CAT slave interface to:
 * key the amplifier over CAT
 * switch the LCD backlight on and off (stored in the EEPROM)
 * read the fan PWM output and the fan speed from the tachometer
+* start a firmware update (vendor XMODEM) over CAT, without touching the keys
 
 The protocol is described in [`firmware/docs/cat-protocol.md`](firmware/docs/cat-protocol.md).
 
