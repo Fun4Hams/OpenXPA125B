@@ -305,21 +305,61 @@ static res_t h_fr(const char *a, size_t n, out_t *o)
     return R_OK;
 }
 
-/* UP: UP1 reboots straight into the vendor bootloader's update mode (erase +
- * XMODEM-1K at 115200). Read: 1 = supported (known bootloader), 0 = not. */
+/* UP: start the vendor update mode (erase + XMODEM-1K at 115200), in two
+ * stages so it cannot happen by accident:
+ *   UP1;        arm: reply UP<token>; with a token 1000..9999
+ *   UP<token>;  confirm within UP_ARM_MS: reply UP2;, then the bootloader
+ *               takes over
+ * Any other command, a wrong token or the timeout disarms. While armed the
+ * display shows a hint.
+ * Read: UP0 not supported, UP1 supported (idle), UP<token> armed. */
+#define UP_ARM_MS 5000u
 static volatile bool update_req;
+static uint16_t up_token;                   /* 0 = not armed */
+static uint32_t up_t0;
+
+bool cat_update_armed(void)
+{
+    if (up_token && (uint32_t)(HAL_GetTick() - up_t0) >= UP_ARM_MS)
+        up_token = 0;
+    return up_token != 0;
+}
+
+static uint16_t new_token(void)
+{
+    /* not cryptographic, only has to differ between attempts */
+    static uint32_t seed;
+    uint32_t x = seed++ * 0x9E3779B9u ^ SysTick->VAL ^ (HAL_GetTick() * 2654435761u)
+                 ^ adc_raw(ADC_R_VOLT_IN) ^ ((uint32_t)adc_raw(ADC_R_PA_TEMP) << 12);
+    x ^= x >> 15;
+    x *= 0x2C1B3C6Du;
+    x ^= x >> 12;
+    return (uint16_t)(1000u + x % 9000u);
+}
+
 static res_t h_up(const char *a, size_t n, out_t *o)
 {
     uint32_t v;
-    if (n) {
-        if (!parse_u(a, n, &v) || v != 1) return R_RANGE;
-        if (!bootjump_supported()) return R_NOT_IMPL;
-        if (amp_tx() || amp_tuning() || amp_cat_tx_active()) return R_BUSY;
-        update_req = true;                  /* done after the reply is sent */
-        put_c(o, '1');
+    bool armed = cat_update_armed();
+    if (!n) {
+        put_u(o, armed ? up_token : bootjump_supported(), 1);
         return R_OK;
     }
-    put_u(o, bootjump_supported(), 1);
+    if (!parse_u(a, n, &v)) { up_token = 0; return R_RANGE; }
+    if (v == 1) {                                         /* arm */
+        up_token = 0;
+        if (!bootjump_supported()) return R_NOT_IMPL;
+        if (amp_tx() || amp_tuning() || amp_cat_tx_active()) return R_BUSY;
+        up_token = new_token();
+        up_t0 = HAL_GetTick();
+        put_u(o, up_token, 1);
+        return R_OK;
+    }
+    if (!armed || v != up_token) { up_token = 0; return R_RANGE; }
+    up_token = 0;                                         /* confirm */
+    if (amp_tx() || amp_tuning() || amp_cat_tx_active()) return R_BUSY;
+    update_req = true;                     /* done after the reply is sent */
+    put_c(o, '2');
     return R_OK;
 }
 
@@ -343,11 +383,13 @@ size_t cat_execute(const char *cmd, size_t len, char *buf, size_t cap)
 {
     out_t o = {buf, 0, cap};
     res_t r = R_SYNTAX;
+    bool is_up = false;
 
     if (len >= 2) {
         char c0 = up(cmd[0]), c1 = up(cmd[1]);
         for (size_t i = 0; i < sizeof commands / sizeof commands[0]; i++) {
             if (commands[i].name[0] == c0 && commands[i].name[1] == c1) {
+                is_up = commands[i].fn == h_up;
                 put_c(&o, c0);
                 put_c(&o, c1);
                 r = commands[i].fn(cmd + 2, len - 2, &o);
@@ -355,6 +397,8 @@ size_t cat_execute(const char *cmd, size_t len, char *buf, size_t cap)
             }
         }
     }
+    if (!is_up)
+        up_token = 0;                      /* any other (or unknown) command disarms UP */
     if (r != R_OK) {
         o.n = 0;
         put_s(&o, r == R_RANGE ? "E1" : r == R_NOT_IMPL ? "E2" : r == R_BUSY ? "E3" : "?");
@@ -373,6 +417,7 @@ void cat_feed(char c)
 {
     if (c == ';' || c == '\r' || c == '\n') {
         if (overflow) {
+            up_token = 0;
             uart_puts("?;");
         } else if (line_len) {
             char reply[96];

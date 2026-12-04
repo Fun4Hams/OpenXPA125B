@@ -105,7 +105,7 @@ port for XMODEM updates**, so the CAT interface shares it with the bootloader.
 * There is no software trigger (no RAM, backup register, EEPROM or UART check).
 * With no valid application it does not enter the update mode; it hangs with PWR_EN still high.
 * UPDATE erases 0x0800_4000..0x0807_C7FF, then receives XMODEM-1K on USART3 at 115200 8N1.
-* OpenXPA125B's CAT `UP1` restarts the bootloader without a hardware reset (a reset floats PWR_EN for milliseconds, which
+* OpenXPA125B's CAT `UP` (two stages: `UP1`, then the token) restarts the bootloader without a hardware reset (a reset floats PWR_EN for milliseconds, which
   switches the unit off: Q11 base has only 1 nF / 20 kΩ) and re-enters its update routine (`firmware/src/bootjump.c`),
   only if the bootloader's CRC-32 is 0x4963BFD4.
 

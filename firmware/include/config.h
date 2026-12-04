@@ -2,7 +2,7 @@
 #define CONFIG_H
 
 #define FW_NAME         "OpenXPA125B"
-#define FW_VERSION      "0.3.1"
+#define FW_VERSION      "0.3.2"
 
 /* CAT port (USART3, rear CAT jack), 8N1. Stock runs this jack at 4800 baud
  * (for its FT-817 polling, which is not ported). 115200 at PCLK1 = 32 MHz

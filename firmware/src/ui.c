@@ -1,5 +1,6 @@
 #include <string.h>
 #include "amp.h"
+#include "cat.h"
 #include "config.h"
 #include "drivers.h"
 #include "lcd.h"
@@ -186,6 +187,14 @@ static void draw_tune_overlay(bool running)
         centered(53, b, 1);
 }
 
+static void draw_update_armed(void)
+{
+    lcd_rect(0, 38, LCD_W - 1, 63, true, false);
+    lcd_rect(0, 38, LCD_W - 1, 63, false, true);
+    centered(42, (blink & 2) ? "FW UPDATE ARMED" : "", 1);
+    centered(53, "CONFIRM VIA CAT", 1);
+}
+
 void ui_init(void)
 {
     lcd_init();
@@ -210,7 +219,9 @@ void ui_tick(void)
 
     lcd_clear();
     draw_main();
-    if (tuning)
+    if (cat_update_armed())
+        draw_update_armed();
+    else if (tuning)
         draw_tune_overlay(true);
     else if (t_tune_end && (uint32_t)(now - t_tune_end) < TUNE_MSG_MS)
         draw_tune_overlay(false);
