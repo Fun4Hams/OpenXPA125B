@@ -6,10 +6,11 @@
  * at power-on; there is no software trigger, and with an erased application
  * it just hangs. So the update mode is reached like this:
  *
- *   1. bootjump_enter_update(): PA_PEN/TUNE off, write a 2-word magic to
- *      BOOTJUMP_MAGIC_ADDR and NVIC_SystemReset(). That RAM is outside both
- *      this application's 32 KiB and the bootloader's RAM (< 0x20000F68),
- *      and a system reset keeps SRAM contents.
+ *   1. bootjump_enter_update(): PA_PEN/TUNE off, PWR_EN kept high, write a
+ *      2-word magic to BOOTJUMP_MAGIC_ADDR (outside both this application's
+ *      32 KiB and the bootloader's RAM < 0x20000F68), put the peripherals
+ *      back to reset state and start the bootloader from its reset vector
+ *      (no hardware reset, see below).
  *   2. The bootloader boots normally (keys released): clocks, GPIO, PWR_EN
  *      released, jump to this application.
  *   3. Reset_Handler (startup.c) sees the magic before touching any RAM,
@@ -57,16 +58,78 @@ bool bootjump_supported(void)
     return known == 1;
 }
 
+/*
+ * No NVIC_SystemReset() here: a hardware reset floats PE3 (PWR_EN), and the
+ * 1 nF / 20 kOhm on the Q11 base only bridges ~20 us, while the bootloader
+ * needs milliseconds (clock start-up) before it drives PE3 again. With the
+ * power key released the unit then switches off (seen on hardware with
+ * 0.3.0). Instead the peripherals this firmware uses are put back to their
+ * reset state, the clock goes back to HSI, and the bootloader is started
+ * from its reset vector with PE3 still driven high. The only low phase left
+ * is the bootloader's own "release PWR_EN, jump to the application" step,
+ * about 40 instructions until bootjump_trampoline() sets it again (~1 us).
+ */
 void bootjump_enter_update(void)
 {
-    pin_set(PIN_PA_PEN, false);
-    pin_set(PIN_TUNE, false);
     __disable_irq();
+
+    /* RF idle, ATU relays off, power hold on */
+    GPIOB->BSRR = GPIO_BSRR_BR1;                          /* PA_PEN */
+    GPIOE->BSRR = GPIO_BSRR_BR4 | GPIO_BSRR_BR5 |         /* ATU_EN, TUNE */
+                  GPIO_BSRR_BS3;                          /* PWR_EN */
+
     volatile uint32_t *m = (volatile uint32_t *)BOOTJUMP_MAGIC_ADDR;
     m[0] = BOOTJUMP_MAGIC0;
     m[1] = BOOTJUMP_MAGIC1;
+
+    /* interrupts and timers off */
+    SysTick->CTRL = 0;
+    SysTick->VAL = 0;
+    SCB->ICSR = SCB_ICSR_PENDSTCLR_Msk | SCB_ICSR_PENDSVCLR_Msk;
+    for (int i = 0; i < 8; i++) {
+        NVIC->ICER[i] = 0xFFFFFFFFu;
+        NVIC->ICPR[i] = 0xFFFFFFFFu;
+    }
+    DMA1_Channel1->CCR = 0;
+    DMA1->IFCR = 0x0FFFFFFFu;
+
+    /* the peripherals this firmware uses back to reset state; GPIO and AFIO
+     * are left alone so no output (PWR_EN, PA_PEN) changes here, the
+     * bootloader configures the pins it needs itself */
+    const uint32_t apb1 = RCC_APB1RSTR_USART3RST | RCC_APB1RSTR_SPI2RST | RCC_APB1RSTR_DACRST;
+    const uint32_t apb2 = RCC_APB2RSTR_ADC1RST | RCC_APB2RSTR_TIM1RST;
+    RCC->APB1RSTR |= apb1;
+    RCC->APB2RSTR |= apb2;
+    RCC->APB1RSTR &= ~apb1;
+    RCC->APB2RSTR &= ~apb2;
+    RCC->AHBENR &= ~RCC_AHBENR_DMA1EN;
+    RCC->APB1ENR &= ~(RCC_APB1ENR_USART3EN | RCC_APB1ENR_SPI2EN | RCC_APB1ENR_DACEN);
+    RCC->APB2ENR &= ~(RCC_APB2ENR_ADC1EN | RCC_APB2ENR_TIM1EN);
+
+    /* system clock back to HSI 8 MHz, PLL off, flash latency 0 (reset values) */
+    RCC->CR |= RCC_CR_HSION;
+    while (!(RCC->CR & RCC_CR_HSIRDY)) { }
+    RCC->CFGR &= ~RCC_CFGR_SW;
+    while (RCC->CFGR & RCC_CFGR_SWS) { }
+    RCC->CR &= ~(RCC_CR_PLLON | RCC_CR_HSEON | RCC_CR_CSSON);
+    while (RCC->CR & RCC_CR_PLLRDY) { }
+    RCC->CR &= ~RCC_CR_HSEBYP;
+    RCC->CFGR = 0;
+    RCC->CIR = 0x009F0000u;                               /* clear ready flags, no IRQs */
+    FLASH->ACR = 0x30u;
+
+    /* start the bootloader like after a reset */
+    SCB->VTOR = BOOT_BASE;
     __DSB();
-    NVIC_SystemReset();
+    __ISB();
+    uint32_t sp = ((const volatile uint32_t *)BOOT_BASE)[0];
+    uint32_t pc = ((const volatile uint32_t *)BOOT_BASE)[1];
+    __asm volatile(
+        "msr  msp, %0  \n"
+        "cpsie i       \n"
+        "bx   %1       \n"
+        :: "r"(sp), "r"(pc) : "memory");
+    for (;;) { }
 }
 
 /*
