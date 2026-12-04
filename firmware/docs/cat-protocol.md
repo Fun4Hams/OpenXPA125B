@@ -33,7 +33,7 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | Cmd | Set | Read reply | Meaning |
 |---|---|---|---|
 | `ID` | | `IDOpenXPA125B;` | identify |
-| `FV` | | `FV0.2.8;` | firmware version |
+| `FV` | | `FV0.2.9;` | firmware version |
 | `PS` | `PS0` | `PS1;` | power. `PS0` replies `PS0;`, then shuts down like the power key (PA off, 1 s, PWR_EN released). The unit cannot be switched on over CAT. |
 | `OP` | `OP0`/`OP1` | `OP1;` | PA setting off/on (the "PA" key). With 1 the PA is switched in on the next PTT. |
 | `PE` | | `PE1;` | PA really in line right now (PA_PEN driven) |
@@ -59,6 +59,7 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | `FR` | | `FR<rpm>,<p>;` | fan tachometer (PC9, FAN_SPEED1): speed in RPM assuming 2 pulses per revolution, and tacho pulses per second ×10. Updated about once per second. `FR0,0;` = fan stopped or no tacho signal. Read only. |
 | `PT` | | `PT0;` / `PT1;` | amplifier keyed (debounced rear PTT or CAT `TX1`) |
 | `RA` | | `RA<n0>,…,<n11>;` | raw ADC counts, 12 ranks in stock order (debug/calibration) |
+| `RB` | `RB<oooo>` | `RB<oooo>,<hex×32>,<ssss>;` | **temporary, debug:** read 32 bytes of the vendor bootloader flash at 0x08000000 + `oooo` (hex, 0000..3FE0, multiple of 32). Reply: offset, 64 hex digits, 16-bit byte sum. Read only, no flash write. `E3;` while keyed or tuning. `tools/dump_bootloader.py` reads all 16 KB into `boot.bin`. |
 | `RL` | | `RL<hhhhhh>;` | relay shift register word as last sent (debug) |
 
 Meters use the stock conversions. Power and SWR readings are peak-held like on the stock display.

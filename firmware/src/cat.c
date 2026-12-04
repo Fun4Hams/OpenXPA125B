@@ -304,6 +304,44 @@ static res_t h_fr(const char *a, size_t n, out_t *o)
     return R_OK;
 }
 
+/* RB: read the vendor bootloader flash, 32 bytes per request (temporary,
+ * for analysing how the bootloader enters update mode).
+ *   "RB<oooo>;"  oooo = hex offset 0000..3FE0 from 0x08000000, multiple of 32
+ *   reply "RB<oooo>,<64 hex digits>,<ssss>;"  ssss = 16-bit sum of the 32 bytes
+ * Reads only, through the CPU (works under RDP level 1). Refused while keyed. */
+#define BOOT_BASE 0x08000000u
+#define BOOT_SIZE 0x4000u
+#define RB_CHUNK  32u
+static res_t h_rb(const char *a, size_t n, out_t *o)
+{
+    if (n != 4) return R_SYNTAX;
+    uint32_t off = 0;
+    for (size_t i = 0; i < 4; i++) {
+        char c = a[i];
+        uint32_t d;
+        if (c >= '0' && c <= '9') d = (uint32_t)(c - '0');
+        else if (c >= 'A' && c <= 'F') d = (uint32_t)(c - 'A' + 10);
+        else if (c >= 'a' && c <= 'f') d = (uint32_t)(c - 'a' + 10);
+        else return R_SYNTAX;
+        off = (off << 4) | d;
+    }
+    if (off % RB_CHUNK || off >= BOOT_SIZE) return R_RANGE;
+    if (amp_tx() || amp_tuning()) return R_BUSY;
+
+    const volatile uint8_t *p = (const volatile uint8_t *)(BOOT_BASE + off);
+    uint32_t sum = 0;
+    put_hex(o, off, 4);
+    put_c(o, ',');
+    for (uint32_t i = 0; i < RB_CHUNK; i++) {
+        uint8_t b = p[i];
+        sum += b;
+        put_hex(o, b, 2);
+    }
+    put_c(o, ',');
+    put_hex(o, sum & 0xFFFFu, 4);
+    return R_OK;
+}
+
 static const struct {
     char name[3];
     handler_t fn;
@@ -315,7 +353,7 @@ static const struct {
     {"MT", h_mt}, {"ST", h_st}, {"RA", h_ra}, {"RL", h_rl},
     {"PT", h_pt}, {"PE", h_pe}, {"TR", h_tr},
     {"TX", h_tx}, {"TO", h_to}, {"BL", h_bl}, {"FP", h_fp},
-    {"FR", h_fr},
+    {"FR", h_fr}, {"RB", h_rb},
 };
 
 static char up(char c) { return (c >= 'a' && c <= 'z') ? (char)(c - 32) : c; }

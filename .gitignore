@@ -22,3 +22,6 @@ ramdump*
 .vscode/ipch
 .DS_Store
 __pycache__/
+
+# vendor bootloader dumps
+boot*.bin
