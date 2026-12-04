@@ -25,3 +25,9 @@ __pycache__/
 
 # vendor bootloader dumps
 boot*.bin
+
+# local Python venv in the repo root
+/bin/
+/include/
+/lib/
+/pyvenv.cfg
