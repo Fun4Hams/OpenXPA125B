@@ -16,6 +16,7 @@
 #include "cat.h"
 #include "config.h"
 #include "drivers.h"
+#include "meas.h"
 #include "relay.h"
 
 #define CMD_MAX 32
@@ -269,6 +270,40 @@ static res_t h_pe(const char *a, size_t n, out_t *o)
     return R_OK;
 }
 
+/* BL: LCD backlight off/on, stored in EEPROM */
+static res_t h_bl(const char *a, size_t n, out_t *o)
+{
+    uint32_t v;
+    if (n) {
+        if (!parse_u(a, n, &v) || v > 1) return R_RANGE;
+        res_t r = map(amp_set_backlight(v == 1));
+        if (r != R_OK) return r;
+    }
+    put_u(o, amp_backlight_on(), 1);
+    return R_OK;
+}
+
+/* FP: fan PWM output "FP<duty 0.1 %>,<CCR 0..5000>" (read only) */
+static res_t h_fp(const char *a, size_t n, out_t *o)
+{
+    if (n) return R_SYNTAX;
+    uint32_t ccr = pwm_get_fan();
+    put_u(o, (ccr * 1000u + PWM_ARR / 2u) / PWM_ARR, 1);
+    put_c(o, ',');
+    put_u(o, ccr, 1);
+    return R_OK;
+}
+
+/* FR: fan tachometer "FR<rpm>,<pulses per second x10>" (read only) */
+static res_t h_fr(const char *a, size_t n, out_t *o)
+{
+    if (n) return R_SYNTAX;
+    put_u(o, meas_fan_rpm(), 1);
+    put_c(o, ',');
+    put_u(o, meas_fan_tach_x10(), 1);
+    return R_OK;
+}
+
 static const struct {
     char name[3];
     handler_t fn;
@@ -279,7 +314,8 @@ static const struct {
     {"PO", h_po}, {"TP", h_tp}, {"CU", h_cu}, {"VO", h_vo},
     {"MT", h_mt}, {"ST", h_st}, {"RA", h_ra}, {"RL", h_rl},
     {"PT", h_pt}, {"PE", h_pe}, {"TR", h_tr},
-    {"TX", h_tx}, {"TO", h_to},
+    {"TX", h_tx}, {"TO", h_to}, {"BL", h_bl}, {"FP", h_fp},
+    {"FR", h_fr},
 };
 
 static char up(char c) { return (c >= 'a' && c <= 'z') ? (char)(c - 32) : c; }

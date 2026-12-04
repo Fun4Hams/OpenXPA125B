@@ -48,7 +48,7 @@ Mode notation: `OUT_PP` push-pull output, `OUT_OD` open-drain output, `AF` alter
 | PB0 (35) | PA_TEMP | AN, ADC ch8 | heatsink temperature (see §4.6) | input |
 | PB1 (36) | **PA_PEN** | OUT_PP | **PA enable / TX**: switches the PA drain supply relay and the input/output T/R relays | **LOW** (bypass, PA unpowered) |
 | PB2 (37) | BOOT1 (10 k to GND) | OUT_PP | toggled once per measurement pass, handy scope test point | low |
-| PB3 (89) | LCD_BL | OUT_PP | LCD backlight on/off | high once running |
+| PB3 (89) | LCD_BL | OUT_PP | LCD backlight on/off | high once running (OpenXPA125B: low if switched off with CAT `BL0`) |
 | PB4 (90) | LCD_CS | OUT_PP | LCD chip select | high |
 | PB5 (91) | LCD_RESET | OUT_PP | LCD reset | high |
 | PB6 (92) | I2C1_SCL | OUT_OD, bit-banged | AT24C32 EEPROM | high |
@@ -65,7 +65,7 @@ Mode notation: `OUT_PP` push-pull output, `OUT_OD` open-drain output, `AF` alter
 | PC3 (18) | PO_FWD | AN, ADC ch13 | **output** coupler forward | input |
 | PC4 (33) | ATU_G | AN, ADC ch14 | ATU tuning-bridge detector, valid while TUNE = 1 | input |
 | PC5 (34) | VOLT_IN | AN, ADC ch15 | supply voltage, 8:1 divider | input |
-| PC9 (66) | FAN_SPEED1 | IN | fan tachometer (unused) | none |
+| PC9 (66) | FAN_SPEED1 | IN | fan tachometer, 1 k pull-up to 3.3 V, 100 Ω / 1 nF filter (unused by stock; OpenXPA125B counts it for CAT `FR`) | none |
 | PC11 (79) | LCD_WR | OUT_PP | LCD R/W | high |
 | PC12 (80) | LCD_RS | OUT_PP | LCD A0 (command/data) | high |
 | PD0..PD7 (81..88) | LCD_D0..D7 | OUT_PP | 8-bit LCD data bus, bit-banged | high |
@@ -175,6 +175,11 @@ OpenXPA125B builds both conversion tables from these models with `tools/gen_temp
 From 40 °C a run-on timer of ≈9 s is (re)started. While it runs the duty cycle is 35 % at 40 °C
 rising linearly to 90 % at 131 °C; otherwise the fan is off.
 
+The fan connector P6 is a 4-pin PC-fan type (GND, VSYS, tacho, PWM). The tacho line FAN_SPEED1 (PC9)
+has a 1 k pull-up to 3.3 V and a 100 Ω / 1 nF filter. Stock configures PC9 (TIM8 CH4) but never
+reads it. OpenXPA125B samples it once per measurement pass, counts falling edges over ≈1 s windows
+and reports RPM assuming 2 pulses per revolution.
+
 ---
 
 ## 5. Control logic
@@ -190,6 +195,7 @@ The control loop runs every 20 ms, the keys are scanned every 25 ms.
 | 0x008 | PA on/off | off |
 | 0x00C | ATU on/off | on |
 | 0x010 | CAT keying timeout (OpenXPA125B only, unused by stock) | 10 s |
+| 0x014 | LCD backlight: 1 = on, 0 = off (OpenXPA125B only, unused by stock) | on |
 | 0x400 + 4·band | ATU memory: `0xAA, w[23:16], w[15:8], w[7:0]` (24-bit relay word) | none |
 
 OpenXPA125B uses the same layout, so settings and stored tunes carry over in both directions.

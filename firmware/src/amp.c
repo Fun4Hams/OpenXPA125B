@@ -69,6 +69,13 @@ static void (*idle_hook)(void);
 static int32_t cat_to_s = CAT_TO_DEFAULT;
 static uint32_t cat_tx_t0;
 
+/* LCD backlight on/off, stored at EEPROM 0x014 (1 = on, 0 = off). Stock does
+ * not use that address; anything else (erased 0xFFFFFFFF) means on, which is
+ * what stock always does. */
+#define EE_ADDR_BACKLIGHT 0x014u
+#define BACKLIGHT_PERCENT 90u           /* stock dimming level */
+static int32_t backlight = 1;
+
 static void cat_tx_check(void)
 {
     if (board_cat_ptt &&
@@ -326,6 +333,10 @@ void amp_init(void)
         memcpy(&cat_to_s, b, 4);
     if (cat_to_s < AMP_CAT_TO_MIN || cat_to_s > AMP_CAT_TO_MAX)
         cat_to_s = CAT_TO_DEFAULT;
+    if (eeprom_read(EE_ADDR_BACKLIGHT, b, 4))
+        memcpy(&backlight, b, 4);
+    if (backlight != 0)
+        backlight = 1;
     board_cat_ptt = false;
 
     pwr_released = false;
@@ -414,6 +425,23 @@ amp_result_t amp_set_cat_timeout(int s)
     uint8_t b[4];
     memcpy(b, &cat_to_s, 4);
     eeprom_write(EE_ADDR_CAT_TO, b, 4);
+    return AMP_OK;
+}
+
+bool amp_backlight_on(void) { return backlight != 0; }
+
+void amp_backlight_apply(void)
+{
+    backlight_set(backlight ? BACKLIGHT_PERCENT : 0u);
+}
+
+amp_result_t amp_set_backlight(bool on)
+{
+    backlight = on ? 1 : 0;
+    amp_backlight_apply();
+    uint8_t b[4];
+    memcpy(b, &backlight, 4);
+    eeprom_write(EE_ADDR_BACKLIGHT, b, 4);
     return AMP_OK;
 }
 

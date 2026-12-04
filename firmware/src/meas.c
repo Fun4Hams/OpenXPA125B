@@ -23,6 +23,11 @@ static volatile bool pa_on, tuning;
 static volatile uint32_t faults;
 static uint32_t cnt_t, cnt_i, cnt_od, cnt_alc, cnt_swr, cnt_rev, cnt_eff;
 static uint16_t fan_hold;
+/* fan tachometer (PC9, FAN_SPEED1, 1k pull-up on the board): falling edges
+ * counted per pass by polling, evaluated over ~1 s windows */
+static bool tach_level = true, tach_last = true;
+static uint32_t tach_edges, tach_t0;
+static volatile uint32_t tach_rate_x10;      /* edges per second x10 */
 static volatile uint32_t passes;
 
 /* 5-sample reflection metric */
@@ -36,6 +41,8 @@ void meas_set_pa_on(bool on)  { pa_on = on; }
 void meas_set_tuning(bool on) { tuning = on; }
 uint32_t meas_faults(void)    { return faults; }
 uint32_t meas_passes(void)    { return passes; }
+uint32_t meas_fan_tach_x10(void) { return tach_rate_x10; }
+uint32_t meas_fan_rpm(void)   { return tach_rate_x10 * 6u / FAN_TACH_PPR; }
 float meas_filtered(int r)    { return (r >= 0 && r < ADC_RANKS) ? filt[r] : 0.0f; }
 
 void meas_init(void)
@@ -258,11 +265,32 @@ static void fan(void)
     pwm_set_fan(ccr);
 }
 
+/* Read-only: the stock firmware leaves this input unused. Two equal samples
+ * in a row are needed for a level change (fan PWM crosstalk). */
+static void tach(void)
+{
+    bool s = pin_read(PIN_FAN_SPEED1);
+    if (s == tach_last && s != tach_level) {
+        tach_level = s;
+        if (!s)
+            tach_edges++;
+    }
+    tach_last = s;
+
+    uint32_t dt = HAL_GetTick() - tach_t0;
+    if (dt >= 1000u) {
+        tach_rate_x10 = (uint32_t)(((uint64_t)tach_edges * 10000u + dt / 2u) / dt);
+        tach_edges = 0;
+        tach_t0 += dt;
+    }
+}
+
 void meas_pass(const uint16_t *raw)
 {
     measure(raw);
     protect();
     fan();
+    tach();
     GPIOB->BSRR = (GPIOB->ODR & GPIO_PIN_2) ? (GPIO_PIN_2 << 16) : GPIO_PIN_2; /* PB2 test point, like stock */
     passes++;
 }

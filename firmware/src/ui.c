@@ -189,7 +189,7 @@ static void draw_tune_overlay(bool running)
 void ui_init(void)
 {
     lcd_init();
-    backlight_set(90);
+    amp_backlight_apply();              /* stock: 90 %, PB3 on; off if set so over CAT */
     t_start = HAL_GetTick();
     draw_splash();
     lcd_refresh();

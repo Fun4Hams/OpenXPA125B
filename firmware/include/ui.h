@@ -9,7 +9,7 @@
 
 #include <stdbool.h>
 
-void ui_init(void);          /* LCD init, backlight 90 %, splash */
+void ui_init(void);          /* LCD init, backlight from setting (stock 90 %), splash */
 void ui_tick(void);          /* redraw, call every 100 ms (also from the tune idle hook) */
 
 #endif

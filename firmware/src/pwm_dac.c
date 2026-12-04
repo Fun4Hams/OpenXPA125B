@@ -50,6 +50,11 @@ void pwm_set_fan(uint16_t ccr)
         TIM1->CCR2 = ccr;
 }
 
+uint16_t pwm_get_fan(void)
+{
+    return (uint16_t)TIM1->CCR2;
+}
+
 void backlight_set(uint8_t percent)
 {
     if (percent == 0) {

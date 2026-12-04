@@ -7,6 +7,8 @@
  *   0x004  int32  manual band 0..10
  *   0x008  int32  PA on/off
  *   0x00C  int32  ATU on/off
+ *   0x010  int32  CAT keying timeout, s  (OpenXPA125B only)
+ *   0x014  int32  LCD backlight on/off   (OpenXPA125B only, default on)
  *   0x400 + 4*band  ATU memory: 0xAA, word[23:16], word[15:8], word[7:0]
  */
 #ifndef EEPROM_H

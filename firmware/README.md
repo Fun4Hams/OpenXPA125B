@@ -1,7 +1,7 @@
 # OpenXPA125B firmware
 
 Open replacement firmware for the Xiegu XPA125B, with a CAT interface on the rear jack.
-**Status: 0.2.7, untested on hardware.** It reproduces the stock behaviour: display, front keys,
+**Status: 0.2.8, untested on hardware.** It reproduces the stock behaviour: display, front keys,
 band filter switching (AUTO from the radio's band voltage or MANUAL), TX sequencing, the automatic
 tuner with per-band memory, measurement, protection, ALC and fan, plus the CAT interface.
 It builds cleanly and was run in an emulator, but has not been flashed to a unit yet.
@@ -53,6 +53,10 @@ or `make CUBE=/path/to/STM32CubeF1`.
   EEPROM 0x400 + 4·band in the stock format, so matches carry over from the stock firmware.
 * **Protection/ALC/fan:** the stock ADC-interrupt code (trips, PI ALC loop on the DAC, fan curve).
 * **Settings** use the stock EEPROM layout and defaults (AUTO, band 6 m, PA off, ATU on).
+  OpenXPA125B adds two settings at addresses stock does not use: the CAT keying timeout (0x010)
+  and the LCD backlight on/off (0x014, CAT `BL`, default on, as in stock).
+* **Fan readout (new):** CAT `FP` reports the fan PWM duty the fan curve sets, `FR` the fan speed
+  from the tachometer on PC9 (FAN_SPEED1), which stock leaves unused. The tacho is only read.
 
 Differences to stock, all on the safe side: PA_PEN is only raised when exactly one LPF relay is
 selected and no trip is latched; the ATU memory is applied at boot only when it is marked valid;

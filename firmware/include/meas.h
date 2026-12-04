@@ -52,4 +52,9 @@ uint32_t meas_faults(void);
 float meas_filtered(int rank);
 uint32_t meas_passes(void);
 
+/* fan tachometer on PC9 (FAN_SPEED1), updated about once per second */
+#define FAN_TACH_PPR 2u                   /* pulses per revolution, usual for PC fans */
+uint32_t meas_fan_tach_x10(void);         /* tacho pulses per second x10 */
+uint32_t meas_fan_rpm(void);
+
 #endif

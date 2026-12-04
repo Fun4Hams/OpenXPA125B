@@ -28,6 +28,7 @@ void dac_set(uint16_t value);                  /* 12 bit, safe from IRQ */
 #define PWM_ARR 5000U
 bool pwm_init(void);
 void pwm_set_fan(uint16_t ccr);                /* 0..PWM_ARR */
+uint16_t pwm_get_fan(void);                    /* current CCR2 */
 void backlight_set(uint8_t percent);           /* stock: 90 %, PB3 on */
 
 #endif
