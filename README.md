@@ -52,15 +52,16 @@ On one XPA125B at a 12 V supply, with the version it was confirmed with:
 | Tuning with the key and over CAT | 0.2.5 |
 | LCD backlight switch (`BL`) | 0.2.8 |
 | Entering the update mode over CAT with a single `UP1;` | 0.3.1 |
+| `TX1` drops out after the `TO` time when the CAT cable is unplugged | 1.0.0-rc2 |
+| ATU relays set by hand over CAT (`AM`), on 40 m, kept after power-off | 1.0.0-rc2 |
+| Tuning leaves the ATU relays off on a matched load, on 40 m | 1.0.0-rc2 |
+| Firmware update over CAT: `UP` with the confirmation token and a complete upload | 1.0.0-rc2 |
+| Tuning without a carrier ends with "NO CARRIER" and keeps the stored match | 1.0.0-rc2 |
 
 | Not confirmed on the amplifier yet | Since |
 |---|---|
-| `UP` with the confirmation token, followed by a complete upload | 0.3.2 |
-| ATU relays by hand (`AM`) | 0.3.3 |
-| Tuning only with a carrier, failed tunes not stored | 0.3.4 |
+| A tune that runs but finds no match is not stored | 0.3.4 |
 | PA off when the control loop or the measurement stops | 1.0.0-rc1 |
-| Tuning leaves the ATU relays off on a matched antenna | 1.0.0-rc2 |
-| `TX1` dropping out after the `TO` time | 0.2.6 |
 | Output power on 6 m, and at 13.8 V | |
 | Fan output and speed (`FP`, `FR`), no fan fitted | 0.2.8 |
 
