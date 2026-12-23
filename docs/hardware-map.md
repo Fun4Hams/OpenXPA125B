@@ -229,7 +229,8 @@ Apart from tune and power, keys are ignored during TX.
 ### Bands and LPF
 160 m → LPF 0, 80 m → 1, 60/40 m → 2, 30/20 m → 3, 17/15 m → 4, 12/10 m → 5, 6 m → 6.
 The band is frozen during TX. On a band change the LPF bit is set, then that band's stored ATU word
-is applied if it is valid (0xAA).
+is applied if it is valid (0xAA). Otherwise stock leaves the previous band's L/C in line; OpenXPA125B
+releases all ATU relays.
 
 ### BU2152 relay word (24 bits, MSB first as 3 bytes, then a latch pulse)
 
@@ -257,6 +258,10 @@ There is no RF-sense keying.
 * Coarse search: 2 network types × 17 L × 17 C steps (`0, 1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 63, 64, 127, 128, 254, 255`),
   stops early at metric ≤ 150. Then a fine search around the best point.
 * Success at metric ≤ 650: the word is stored at 0x400 + 4·band. TUNE off at the end.
+* Stock also stores a failed tune, takes the zero reading without RF for a perfect match, and at PTT
+  checks the 10 W limit while the readings are still blanked. OpenXPA125B waits for a carrier (≥ 0.5 W; 0.3 s
+  at PTT, 2 s for a manual tune), then checks the limit, gives up if the carrier is lost for 0.5 s, and
+  stores only a successful tune.
 
 ### Protection
 Active only while PTT is active and the PA is on. Each condition has a counter that counts up on a

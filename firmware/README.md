@@ -1,7 +1,7 @@
 # OpenXPA125B firmware
 
 Open replacement firmware for the Xiegu XPA125B, with a CAT interface on the rear jack.
-**Status: 0.3.3, untested on hardware.** It reproduces the stock behaviour: display, front keys,
+**Status: 0.3.4, untested on hardware.** It reproduces the stock behaviour: display, front keys,
 band filter switching (AUTO from the radio's band voltage or MANUAL), TX sequencing, the automatic
 tuner with per-band memory, measurement, protection, ALC and fan, plus the CAT interface.
 It builds cleanly and was run in an emulator, but has not been flashed to a unit yet.
@@ -52,6 +52,8 @@ or `make CUBE=/path/to/STM32CubeF1`.
 * **ATU:** tune = PA out, check drive < 10 W, TUNE + ATU_EN on, per-band L/C masks, a 2 × 17 × 17
   coarse grid then the stock fine search, success at metric ≤ 650. The result is stored per band at
   EEPROM 0x400 + 4·band in the stock format, so matches carry over from the stock firmware.
+  Unlike stock, a tune needs a carrier (≥ 0.5 W), a failed tune is not stored, and a band without a
+  stored match has all ATU relays released instead of keeping the previous band's.
   CAT `AM` reads, sets and stores the relays of any band by hand (new).
 * **Protection/ALC/fan:** the stock ADC-interrupt code (trips, PI ALC loop on the DAC, fan curve).
 * **Settings** use the stock EEPROM layout and defaults (AUTO, band 6 m, PA off, ATU on).

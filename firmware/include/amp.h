@@ -18,6 +18,7 @@ typedef enum {
     TUNE_RUNNING = 2,     /* stock state 2 */
     TUNE_FAILED = 3,      /* stock state 3 (metric > 650) */
     TUNE_ABORTED = 4,     /* input power >= 10 W, nothing done */
+    TUNE_NO_CARRIER = 5,  /* no (or lost) carrier, nothing stored; not in stock */
 } tune_state_t;
 
 /* Fault / warning flags reported by CAT ST; bits 0,1,3,4,5,6 = stock fault word */

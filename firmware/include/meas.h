@@ -49,6 +49,7 @@ void meas_set_tuning(bool on);            /* stock g_2000008C */
 /* outputs */
 extern volatile meas_t meas;
 uint32_t meas_faults(void);
+float meas_pin_now(void);                 /* forward input power, W, no peak hold or blanking */
 float meas_filtered(int rank);
 uint32_t meas_passes(void);
 

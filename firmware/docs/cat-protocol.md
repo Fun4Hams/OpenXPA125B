@@ -33,13 +33,13 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | Cmd | Set | Read reply | Meaning |
 |---|---|---|---|
 | `ID` | | `IDOpenXPA125B;` | identify |
-| `FV` | | `FV0.3.3;` | firmware version |
+| `FV` | | `FV0.3.4;` | firmware version |
 | `UP` | `UP1`, then `UP<token>` | `UP1;` | **firmware update, two stages.** `UP1` arms and replies `UP<token>;` (a random number 1000..9999); the display shows "FW UPDATE ARMED". Sending `UP<token>;` within 5 s replies `UP2;` and starts the vendor bootloader's update mode, as if PA + BAND were held at power-on and UPDATE pressed: the application is erased and the bootloader waits for the `.xgf` over XMODEM-1K at 115200 on this jack. After `UP2;` the jack talks to the bootloader, not CAT. A wrong token (`E1;`), any other command or the timeout disarms. `E3;` while keyed (rear PTT or `TX1`) or tuning; `E2;` if the bootloader is not the known V1.0.00 (checked by CRC-32). Read: `UP0;` not supported, `UP1;` supported, `UP<token>;` armed. See the note below. |
 | `PS` | `PS0` | `PS1;` | power. `PS0` replies `PS0;`, then shuts down like the power key (PA off, 1 s, PWR_EN released). The unit cannot be switched on over CAT. |
 | `OP` | `OP0`/`OP1` | `OP1;` | PA setting off/on (the "PA" key). With 1 the PA is switched in on the next PTT. |
 | `PE` | | `PE1;` | PA really in line right now (PA_PEN driven) |
 | `AT` | `AT0`/`AT1` | `AT1;` | ATU off/on (the "ATU" key, drives ATU_EN) |
-| `TU` | `TU1` | `TU<s>;` | `TU1` starts a tune (like a long ATU press). Needs a low-power carrier (< 10 W) from the radio. Read: 0 none yet, 1 OK, 2 running, 3 failed (no match ≤ 650), 4 aborted (drive ≥ 10 W). A tune that starts leaves the ATU in line and switches the ATU setting (`AT`) on. |
+| `TU` | `TU1` | `TU<s>;` | `TU1` starts a tune (like a long ATU press). Needs a low-power carrier (0.5 W to < 10 W) from the radio, which must start within 2 s. Read: 0 none yet, 1 OK, 2 running, 3 failed (no match ≤ 650), 4 aborted (drive ≥ 10 W), 5 no carrier (or lost for more than 0.5 s). Only a successful tune is stored; otherwise the previous match stays, or the relays go to 0 if there is none. A tune that starts leaves the ATU in line and switches the ATU setting (`AT`) on. |
 | `TR` | | `TR<s>,<metric>,<hhhhhh>;` | last tune: state as in `TU`, final bridge metric (lower is better, ≤ 650 = success), stored ATU word for the current band (000000 = no memory) |
 | `AM` | `AM<bb>,<t>,<lll>,<ccc>` | `AM05,1,018,007;` | **ATU memory by hand**: set and store the ATU relays of band `bb` (numbers as in `BN`). `AM;` reads the band in use, `AM<bb>;` any band, `AM<bb>,-;` erases it. See [below](#setting-the-atu-by-hand-am). |
 | `BM` | `BM0`/`BM1` | `BM1;` | band mode: **1 = AUTO** (band voltage from the radio), **0 = MANUAL** (keys/CAT). Same coding as the stock EEPROM. |
@@ -91,7 +91,7 @@ limits where the stock display highlights a value.
 
 `AM<bb>,<t>,<l>,<c>;` stores a match for band `bb` in the same EEPROM memory the tuner uses, so it
 is used from then on, survives power-off and also works with the stock firmware. If `bb` is the band
-in use, the relays switch at once. The next tune (`TU1` or a long ATU press) overwrites it.
+in use, the relays switch at once. The next successful tune (`TU1` or a long ATU press) overwrites it.
 
 | Field | Range | Meaning |
 |---|---|---|
@@ -100,7 +100,10 @@ in use, the relays switch at once. The next tune (`TU1` or a long ATU press) ove
 | `c` | 0..255 | capacitors, bit n = relay RLY_Cn: 10, 22, 39, 82, 164, 328, 656, 1312 pF. So C ≈ `c` × 10 pF |
 
 A band without a stored match reads `AM<bb>,-;`. Any reply can be sent back unchanged to restore it.
-After `AM<bb>,-;` the next TX with the ATU on starts a tune.
+On such a band all ATU relays are released (straight through), and every TX with the ATU on tries a tune
+until one succeeds. Without a carrier of at least 0.5 W, for example in SSB before you speak, the tune is
+skipped after 0.3 s and the PA then switches in as usual. To use a band without tuning, store
+`AM<bb>,0,000,000;`. A stored match is never retuned automatically, whatever the SWR.
 
 Errors: `E1;` value out of range, `E2;` EEPROM error, `E3;` a tune is running, or the amp is keyed with
 the PA setting on or with 10 W drive or more. The relays are never switched under PA power.

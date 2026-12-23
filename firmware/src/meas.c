@@ -40,6 +40,11 @@ static float rm_out;
 void meas_set_pa_on(bool on)  { pa_on = on; }
 void meas_set_tuning(bool on) { tuning = on; }
 uint32_t meas_faults(void)    { return faults; }
+float meas_pin_now(void)
+{
+    float v = filt[ADC_R_PIN_FWD] * 0.000732421875f;
+    return v * v * 1.47f * 2.0f;
+}
 uint32_t meas_passes(void)    { return passes; }
 uint32_t meas_fan_tach_x10(void) { return tach_rate_x10; }
 uint32_t meas_fan_rpm(void)   { return tach_rate_x10 * 6u / FAN_TACH_PPR; }

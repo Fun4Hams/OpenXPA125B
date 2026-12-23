@@ -1,4 +1,5 @@
 #include "atu.h"
+#include "board.h"
 #include "meas.h"
 #include "relay.h"
 
@@ -14,8 +15,19 @@ static const uint8_t steps17[17] = {0, 1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 63, 64,
 static const int16_t fine_step[8] = {1, 2, 3, 4, 5, 6, 7, 8};
 static const int16_t fine_dir[2] = {1, -1};
 
+#define CARRIER_MIN_W   0.2f      /* below this a reading is not usable */
+#define CARRIER_LOST_MS 500u      /* give up after this long without RF */
+static uint32_t t_carrier;
+static bool lost;
+
 static uint32_t metric_now(void)
 {
+    if (meas_pin_now() < CARRIER_MIN_W) {
+        if ((uint32_t)(HAL_GetTick() - t_carrier) >= CARRIER_LOST_MS)
+            lost = true;
+        return ATU_NO_CARRIER;
+    }
+    t_carrier = HAL_GetTick();
     float m = meas.atu_metric;
     return (m > 0.0f) ? (uint32_t)m : 0u;
 }
@@ -85,6 +97,8 @@ static void coarse(atu_result_t *r)
                     continue;
                 wait(2);
                 uint32_t v = read_avg(3);
+                if (lost)
+                    return;
                 if (best > v && confirm(&v, 3)) {
                     best = v;
                     r->metric = v;
@@ -133,6 +147,8 @@ static void fine(atu_result_t *r)
                 if (relay_set_l((uint8_t)l))
                     wait(10);
                 uint32_t v = read_avg(1);
+                if (lost)
+                    return;
                 if (best > v && confirm(&v, 3)) {
                     best = v;
                     best_c = c_cur;
@@ -171,6 +187,8 @@ static void fine(atu_result_t *r)
 bool atu_search(atu_result_t *best, void (*wait_ms)(uint32_t))
 {
     wait = wait_ms;
+    lost = false;
+    t_carrier = HAL_GetTick();
     best->metric = 0x7FFFFFFFu;
     best->l = best->c = best->type = 0;
 
@@ -183,8 +201,10 @@ bool atu_search(atu_result_t *best, void (*wait_ms)(uint32_t))
     wait(500);
 
     coarse(best);
-    if (best->metric > GOOD_ENOUGH)
+    if (best->metric > GOOD_ENOUGH && !lost)
         fine(best);
+    if (lost)
+        best->metric = ATU_NO_CARRIER;
 
     relay_set_c(best->c);
     relay_set_l(best->l);

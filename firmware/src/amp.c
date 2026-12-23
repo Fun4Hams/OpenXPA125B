@@ -14,6 +14,12 @@
  *     stock applies band 0's bytes unconditionally.
  *   - a tune switches the ATU setting on, because it leaves ATU_EN on (as
  *     stock does) and the display would otherwise show ATU OFF.
+ *   - a band without a stored match gets all ATU relays released; stock leaves
+ *     the previous band's L/C in line.
+ *   - a tune needs a carrier, and only a successful tune is stored; stock also
+ *     stores failed tunes, and without RF takes the zero reading for a match.
+ *   - the drive check before a tune waits for the measurement; at PTT stock
+ *     checks while the readings are still blanked to 0.
  *   - the stock FT-817 polling on the CAT jack and the boot-time "hold PWR"
  *     service mode are not ported.
  */
@@ -112,6 +118,15 @@ static uint32_t atu_mem_word(void)
     return ((uint32_t)atu_mem[1] << 16) | ((uint32_t)atu_mem[2] << 8) | atu_mem[3];
 }
 
+/* the band's stored match, or straight through if there is none */
+static void atu_apply(void)
+{
+    if (atu_mem[0] == ATU_MEM_VALID)
+        relay_apply_atu_word(atu_mem_word());
+    else
+        relay_clear_atu();
+}
+
 static void pa_enable(void)
 {
     if (relay_lpf_valid() && meas_faults() == 0) {
@@ -127,7 +142,26 @@ static void pa_disable(void)
 }
 
 /* ---- tune ---------------------------------------------------- */
-static void tune(void)
+#define TUNE_CARRIER_W   0.5f
+#define TUNE_BLANK_MS    160u     /* RF readings are blanked for ~140 ms after PTT */
+#define TUNE_WAIT_PTT    300u     /* automatic tune at PTT: delays the PA */
+#define TUNE_WAIT_MANUAL 2000u    /* key or CAT: time to start the carrier */
+
+static bool wait_carrier(uint32_t timeout)
+{
+    uint32_t t0 = HAL_GetTick(), dt;
+    bool keyed = ptt_asserted();
+    while ((dt = HAL_GetTick() - t0) < timeout) {
+        wait_ms(5);
+        if (keyed && !ptt_asserted())
+            return false;
+        if (dt >= TUNE_BLANK_MS && meas.pin_fwd >= TUNE_CARRIER_W)
+            return true;
+    }
+    return false;
+}
+
+static void tune(uint32_t carrier_timeout)
 {
     tuning = true;
     tune_state = TUNE_RUNNING;
@@ -135,7 +169,9 @@ static void tune(void)
     wait_ms(10);
     pa_disable();
 
-    if (meas.pin_fwd + meas.pin_rev >= 10.0f) {
+    if (!wait_carrier(carrier_timeout)) {
+        tune_state = TUNE_NO_CARRIER;
+    } else if (meas.pin_fwd + meas.pin_rev >= 10.0f) {
         tune_state = TUNE_ABORTED;     /* too much drive for the tune bridge */
     } else {
         pin_set(PIN_TUNE, true);
@@ -156,17 +192,21 @@ static void tune(void)
         atu_result_t r;
         bool ok = atu_search(&r, wait_ms);
         tune_metric = r.metric;
-        tune_state = ok ? TUNE_OK : TUNE_FAILED;
+        tune_state = ok ? TUNE_OK : r.metric >= ATU_NO_CARRIER ? TUNE_NO_CARRIER : TUNE_FAILED;
 
         if (ok && cfg[CFG_PA] && ptt)
             pa_enable();
 
-        uint32_t w = relay_word();
-        atu_mem[0] = ATU_MEM_VALID;
-        atu_mem[1] = (uint8_t)(w >> 16);
-        atu_mem[2] = (uint8_t)(w >> 8);
-        atu_mem[3] = (uint8_t)w;
-        eeprom_write((uint16_t)(EE_ADDR_ATU_MEM + 4u * (unsigned)band), atu_mem, 4);
+        if (ok) {
+            uint32_t w = relay_word();
+            atu_mem[0] = ATU_MEM_VALID;
+            atu_mem[1] = (uint8_t)(w >> 16);
+            atu_mem[2] = (uint8_t)(w >> 8);
+            atu_mem[3] = (uint8_t)w;
+            eeprom_write((uint16_t)(EE_ADDR_ATU_MEM + 4u * (unsigned)band), atu_mem, 4);
+        } else {
+            atu_apply();               /* previous match, or straight through */
+        }
 
         wait_ms(100);
         pin_set(PIN_TUNE, false);
@@ -200,7 +240,7 @@ static void tx_seq(void)
         first_atu = false;
         if (cfg[CFG_ATU] == 1) {
             if (atu_mem[0] != ATU_MEM_VALID) {
-                tune();
+                tune(TUNE_WAIT_PTT);
                 keys_flush();
             } else {
                 relay_apply_atu_word(atu_mem_word());
@@ -257,7 +297,7 @@ static void handle_keys(void)
         return;
 
     if (k.type == KEV_LONG && k.mask == KEY_ATU) {
-        tune();
+        tune(TUNE_WAIT_MANUAL);
         keys_flush();
     }
     if (k.type == KEV_REPEAT && k.mask == KEY_PWR && pwr_released) {
@@ -351,7 +391,7 @@ void amp_admin(void)
 
     if (tune_req) {
         tune_req = false;
-        tune();
+        tune(TUNE_WAIT_MANUAL);
         keys_flush();
     }
 
@@ -365,8 +405,7 @@ void amp_admin(void)
     if (last_band != band) {
         last_band = band;
         atu_mem_load(band);
-        if (atu_mem[0] == ATU_MEM_VALID)
-            relay_apply_atu_word(atu_mem_word());
+        atu_apply();
     }
     meas_set_pa_on(cfg[CFG_PA] != 0);
 }
@@ -420,8 +459,7 @@ amp_result_t amp_atu_mem_set(int b, const atu_setting_t *s)
         return AMP_NOT_IMPL;
     if (b == last_band) {                          /* band in use */
         memcpy(atu_mem, m, 4);
-        if (s->valid)
-            relay_apply_atu_word(atu_mem_word());
+        atu_apply();
     }
     return AMP_OK;
 }

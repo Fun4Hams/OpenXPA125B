@@ -178,12 +178,13 @@ static void draw_tune_overlay(bool running)
     case TUNE_OK:      s = "TUNE OK"; break;
     case TUNE_FAILED:  s = "TUNE FAILED"; break;
     case TUNE_ABORTED: s = "DRIVE > 10W"; break;
+    case TUNE_NO_CARRIER: s = "NO CARRIER"; break;
     default:           s = ""; break;
     }
     centered(42, s, 1);
     char b[16], *p = put_s(b, "M=");
     put_u(p, amp_tune_metric());
-    if (amp_tune_state() != TUNE_ABORTED)
+    if (amp_tune_state() != TUNE_ABORTED && amp_tune_state() != TUNE_NO_CARRIER)
         centered(53, b, 1);
 }
 
