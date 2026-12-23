@@ -262,6 +262,9 @@ There is no RF-sense keying.
   checks the 10 W limit while the readings are still blanked. OpenXPA125B waits for a carrier (≥ 0.5 W; 0.3 s
   at PTT, 2 s for a manual tune), then checks the limit, gives up if the carrier is lost for 0.5 s, and
   stores only a successful tune.
+* The coarse search skips the first L = 0 row and the first C = 0 point, because the relays are already
+  there, so stock usually stops with some L and C in line even at SWR 1.0. OpenXPA125B measures with all
+  relays off first and keeps that at metric ≤ 150.
 
 ### Protection
 Active only while PTT is active and the PA is on. Each condition has a counter that counts up on a

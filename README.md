@@ -3,7 +3,7 @@
 Open source replacement firmware for the **Xiegu XPA125B** HF/6 m power amplifier, with a
 CAT interface on the rear 3.5 mm jack.
 
-> **Status: 1.0.0-rc1, release candidate.** Earlier versions run on a real XPA125B, but the newest
+> **Status: 1.0.0-rc2, release candidate.** Earlier versions run on a real XPA125B, but the newest
 > changes are not confirmed on hardware yet, see [What has been tested](#what-has-been-tested).
 > Read the disclaimer below before you flash anything.
 
@@ -59,6 +59,7 @@ On one XPA125B at a 12 V supply, with the version it was confirmed with:
 | ATU relays by hand (`AM`) | 0.3.3 |
 | Tuning only with a carrier, failed tunes not stored | 0.3.4 |
 | PA off when the control loop or the measurement stops | 1.0.0-rc1 |
+| Tuning leaves the ATU relays off on a matched antenna | 1.0.0-rc2 |
 | `TX1` dropping out after the `TO` time | 0.2.6 |
 | Output power on 6 m, and at 13.8 V | |
 | Fan output and speed (`FP`, `FR`), no fan fitted | 0.2.8 |

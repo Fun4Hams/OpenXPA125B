@@ -18,6 +18,8 @@
  *     the previous band's L/C in line.
  *   - a tune needs a carrier, and only a successful tune is stored; stock also
  *     stores failed tunes, and without RF takes the zero reading for a match.
+ *   - a tune measures the all-relays-off setting first and keeps it if it is
+ *     good enough; stock usually stops before it gets there.
  *   - the drive check before a tune waits for the measurement; at PTT stock
  *     checks while the readings are still blanked to 0.
  *   - the control loop and the measurement interrupt watch each other: if

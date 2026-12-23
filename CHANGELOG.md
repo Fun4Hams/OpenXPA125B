@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc2
+
+* A tune measures the antenna with all ATU relays off first and leaves them off if the match is already
+  good. Before, it added L and C even to a perfectly matched antenna.
+
 ## 1.0.0-rc1
 
 * The PA switches off if the control loop or the measurement stops, and stays off until PTT is

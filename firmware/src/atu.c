@@ -85,7 +85,7 @@ static bool confirm(uint32_t *v, int n)
 
 static void coarse(atu_result_t *r)
 {
-    uint32_t best = 0x7FFFFFFFu;
+    uint32_t best = r->metric;         /* straight through, see atu_search() */
 
     for (uint8_t t = 0; t < 2; t++) {
         relay_set_type(t);
@@ -200,7 +200,16 @@ bool atu_search(atu_result_t *best, void (*wait_ms)(uint32_t))
     relay_set_type(0);
     wait(500);
 
-    coarse(best);
+    /* Measure straight through (all relays off) first. The grid skips it: the
+     * relays are already at 0, and it only measures after a change. Stock gets
+     * to it only halfway through the grid, usually after an early stop, and so
+     * adds L and C even to a perfectly matched antenna. */
+    uint32_t v = read_avg(3);
+    if (!lost && confirm(&v, 3))
+        best->metric = v;
+
+    if (best->metric > GOOD_ENOUGH && !lost)
+        coarse(best);
     if (best->metric > GOOD_ENOUGH && !lost)
         fine(best);
     if (lost)
