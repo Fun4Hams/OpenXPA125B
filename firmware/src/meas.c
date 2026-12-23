@@ -29,6 +29,8 @@ static bool tach_level = true, tach_last = true;
 static uint32_t tach_edges, tach_t0;
 static volatile uint32_t tach_rate_x10;      /* edges per second x10 */
 static volatile uint32_t passes;
+static volatile uint32_t since_alive;      /* passes since the control loop last reported */
+static volatile bool supervised;
 
 /* 5-sample reflection metric */
 static int rm_last_v5 = -1;
@@ -46,6 +48,7 @@ float meas_pin_now(void)
     return v * v * 1.47f * 2.0f;
 }
 uint32_t meas_passes(void)    { return passes; }
+void meas_control_alive(void) { since_alive = 0; supervised = true; }
 uint32_t meas_fan_tach_x10(void) { return tach_rate_x10; }
 uint32_t meas_fan_rpm(void)   { return tach_rate_x10 * 6u / FAN_TACH_PPR; }
 float meas_filtered(int r)    { return (r >= 0 && r < ADC_RANKS) ? filt[r] : 0.0f; }
@@ -169,6 +172,14 @@ static void measure(const uint16_t *raw)
 static void protect(void)
 {
     bool active = ptt_asserted() && pa_on;
+    bool stalled = false;
+
+    if (supervised) {
+        if (since_alive < MEAS_STALL_PASSES) since_alive++;
+        stalled = since_alive >= MEAS_STALL_PASSES;
+    }
+    if (stalled)
+        pin_set(PIN_PA_PEN, false);        /* keyed or not: nobody else would do it */
 
     if (active) {
         float t = (60.0f - meas.temp_c) * 2.5f;
@@ -234,6 +245,7 @@ static void protect(void)
         else if (cnt_i >= 93750u)    f |= FAULT_OVER_CURRENT;
         else if (cnt_alc >= 3125u)   f |= FAULT_ALC_LOST;
         else if (cnt_eff >= 1562u)   f |= FAULT_LOW_EFF;
+        if (stalled)                 f |= FAULT_CONTROL_STALL;
         faults = f;
 
         if (f) {

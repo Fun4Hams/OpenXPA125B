@@ -3,8 +3,9 @@
 Open source replacement firmware for the **Xiegu XPA125B** HF/6 m power amplifier, with a
 CAT interface on the rear 3.5 mm jack.
 
-> **Status: 0.3.4, experimental, not yet tested on hardware.** Read the disclaimer below before
-> you flash anything.
+> **Status: 1.0.0-rc1, release candidate.** Earlier versions run on a real XPA125B, but the newest
+> changes are not confirmed on hardware yet, see [What has been tested](#what-has-been-tested).
+> Read the disclaimer below before you flash anything.
 
 It keeps the stock behaviour (display, front keys, band filter switching in AUTO or MANUAL mode,
 TX sequencing, automatic tuner with per-band memory, measurement, protection, ALC and fan) and adds
@@ -19,12 +20,51 @@ a CAT slave interface to:
   ALC out of control, low efficiency, over temperature
 * key the amplifier over CAT
 * switch the LCD backlight on and off (stored in the EEPROM)
-* read the fan PWM output and the fan speed from the tachometer
+* read the fan PWM output and the fan speed, if you have added a fan (see below)
 * start a firmware update (vendor XMODEM) over CAT, without touching the keys
 
 The protocol is described in [`firmware/docs/cat-protocol.md`](firmware/docs/cat-protocol.md).
 
 ![Screen](firmware/docs/screen-emulated.png)
+
+Changes between versions are listed in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Fan and cooling
+
+The XPA125B has no fan from the factory, only the 4-pin header P6 on the main board (GND, supply
+voltage, tachometer, PWM). If your amplifier gets too hot you can add a 4-pin PWM fan. The header
+carries the amplifier's supply voltage, so the fan has to tolerate up to about 15 V. The firmware
+switches it on from 40 °C, like stock.
+
+Without a fan the amplifier relies on its heatsink. Like stock, the firmware asks the radio for less
+power through the ALC line above 60 °C, but **it never switches the PA off because of temperature**.
+The power reduction only works if the ALC line of the ACC socket is connected to the radio.
+
+## What has been tested
+
+On one XPA125B at a 12 V supply, with the version it was confirmed with:
+
+| Works on the amplifier | Version |
+|---|---|
+| Display, front keys, band selection by band voltage | 0.2.1 |
+| Output power and meters from 160 m to 10 m, the same as with the stock firmware | 0.2.2 |
+| High reverse power trip and its message | 0.2.4 |
+| Tuning with the key and over CAT | 0.2.5 |
+| LCD backlight switch (`BL`) | 0.2.8 |
+| Entering the update mode over CAT with a single `UP1;` | 0.3.1 |
+
+| Not confirmed on the amplifier yet | Since |
+|---|---|
+| `UP` with the confirmation token, followed by a complete upload | 0.3.2 |
+| ATU relays by hand (`AM`) | 0.3.3 |
+| Tuning only with a carrier, failed tunes not stored | 0.3.4 |
+| PA off when the control loop or the measurement stops | 1.0.0-rc1 |
+| `TX1` dropping out after the `TO` time | 0.2.6 |
+| Output power on 6 m, and at 13.8 V | |
+| Fan output and speed (`FP`, `FR`), no fan fitted | 0.2.8 |
+
+The items in the second table were checked in a simulation on a PC or in an emulator, except the
+output power and the fan.
 
 ## Repository layout
 
@@ -72,8 +112,8 @@ unit:
 
 * This project is **not affiliated with, endorsed by or supported by Xiegu** or its distributors.
   "Xiegu" and "XPA125B" are used only to name the hardware this firmware runs on.
-* The software is provided **without any warranty**, as stated in the GPL. It is experimental and
-  has not been tested on hardware. Wrong output states can damage the amplifier, the radio
+* The software is provided **without any warranty**, as stated in the GPL. It has been
+  tested on one amplifier only. Wrong output states can damage the amplifier, the radio
   connected to it or other equipment.
 * Installing third-party firmware **will most likely void your warranty**. You can go back to the
   stock firmware at any time with an official update file, because the vendor bootloader is never

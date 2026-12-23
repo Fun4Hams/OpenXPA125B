@@ -20,6 +20,8 @@
  *     stores failed tunes, and without RF takes the zero reading for a match.
  *   - the drive check before a tune waits for the measurement; at PTT stock
  *     checks while the readings are still blanked to 0.
+ *   - the control loop and the measurement interrupt watch each other: if
+ *     either stops, PA_PEN drops and stays off until PTT is released.
  *   - the stock FT-817 polling on the CAT jack and the boot-time "hold PWR"
  *     service mode are not ported.
  */
@@ -90,11 +92,33 @@ static void cat_tx_check(void)
 }
 
 /* ---- helpers ------------------------------------------------------------- */
+/* Mutual supervision with the measurement interrupt. It drops the PA when the
+ * calls to meas_control_alive() stop; here the PA drops when its passes stop,
+ * since the protection runs in it. Latched until PTT is released. */
+#define MEAS_LOST_MS 100u              /* ~350 passes */
+static bool meas_lost;
+
+static void supervise(void)
+{
+    static uint32_t last_pass, t_pass;
+    uint32_t p = meas_passes(), now = HAL_GetTick();
+
+    meas_control_alive();
+    if (p != last_pass) {
+        last_pass = p;
+        t_pass = now;
+    } else if ((uint32_t)(now - t_pass) >= MEAS_LOST_MS) {
+        meas_lost = true;
+        pin_set(PIN_PA_PEN, false);
+    }
+}
+
 static void wait_ms(uint32_t ms)
 {
     uint32_t t0 = HAL_GetTick();
     while ((uint32_t)(HAL_GetTick() - t0) < ms) {
         cat_tx_check();                 /* also while a tune blocks */
+        supervise();
         if (idle_hook)
             idle_hook();
     }
@@ -129,7 +153,7 @@ static void atu_apply(void)
 
 static void pa_enable(void)
 {
-    if (relay_lpf_valid() && meas_faults() == 0) {
+    if (relay_lpf_valid() && meas_faults() == 0 && !meas_lost) {
         pa_active = true;
         pin_set(PIN_PA_PEN, true);
     }
@@ -231,6 +255,7 @@ static void tx_seq(void)
 
     if (!ptt) {
         pa_disable();
+        meas_lost = false;             /* set again at once if still stopped */
         first_pa = true;
         first_atu = true;
         return;
@@ -387,6 +412,7 @@ void amp_init(void)
 void amp_admin(void)
 {
     cat_tx_check();
+    supervise();
     handle_keys();
 
     if (tune_req) {
@@ -571,7 +597,9 @@ bool amp_meter(meter_t m, int32_t *v)
 uint32_t amp_flags(void)
 {
     uint32_t f = meas_faults() & (AMP_F_HIGH_REVERSE | AMP_F_HIGH_SWR | AMP_F_OVER_CURRENT |
-                                  AMP_F_LOW_EFF | AMP_F_ALC_LOST | AMP_F_OVER_DRIVE);
+                                  AMP_F_LOW_EFF | AMP_F_ALC_LOST | AMP_F_OVER_DRIVE |
+                                  AMP_F_STALL);
+    if (meas_lost)              f |= AMP_F_STALL;
     if (meas.pout_fwd > 110.0f) f |= AMP_F_HIGH_POWER;
     if (meas.temp_c > 70.0f)    f |= AMP_F_OVER_TEMP;
     return f;

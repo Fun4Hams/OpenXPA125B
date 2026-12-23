@@ -68,6 +68,7 @@ static void label_box(int x, int y, const char *s, bool on)
 
 static const char *fault_text(uint32_t f)
 {
+    if (f & AMP_F_STALL)        return "CONTROL STALLED!";
     if (f & AMP_F_HIGH_SWR)     return "HIGH SWR!";
     if (f & AMP_F_HIGH_REVERSE) return "HIGH REVERSE POWER!";
     if (f & AMP_F_OVER_DRIVE)   return "OVER DRIVING!";

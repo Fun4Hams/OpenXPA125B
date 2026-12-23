@@ -31,6 +31,7 @@ enum {
     AMP_F_ALC_LOST      = 1u << 5,   /* trip  */
     AMP_F_OVER_DRIVE    = 1u << 6,   /* trip  */
     AMP_F_OVER_TEMP     = 1u << 7,   /* warning: T > 70 degC (stock display limit) */
+    AMP_F_STALL         = 1u << 8,   /* trip, not in stock: control loop or measurement stopped */
 };
 
 typedef enum {

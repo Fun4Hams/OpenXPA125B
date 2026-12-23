@@ -1,4 +1,7 @@
-# OpenXPA125B CAT protocol (v0.2)
+# OpenXPA125B CAT protocol
+
+Valid for firmware 1.0.0-rc1. From 1.0.0 on, existing commands keep their meaning in all 1.x versions. New
+commands, new `ST` bits and new `TU` states can be added, so ignore the ones you do not know.
 
 Port: rear 3.5 mm "CI-V" jack (USART3, PB10 TX / PB11 RX, 3.3 V TTL).
 **115200 baud, 8N1** (baud rate in `CAT_BAUD`, `include/config.h`). Stock uses 4800 on this jack; the bootloader's XMODEM update keeps its own rate.
@@ -33,7 +36,7 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | Cmd | Set | Read reply | Meaning |
 |---|---|---|---|
 | `ID` | | `IDOpenXPA125B;` | identify |
-| `FV` | | `FV0.3.4;` | firmware version |
+| `FV` | | `FV1.0.0-rc1;` | firmware version |
 | `UP` | `UP1`, then `UP<token>` | `UP1;` | **firmware update, two stages.** `UP1` arms and replies `UP<token>;` (a random number 1000..9999); the display shows "FW UPDATE ARMED". Sending `UP<token>;` within 5 s replies `UP2;` and starts the vendor bootloader's update mode, as if PA + BAND were held at power-on and UPDATE pressed: the application is erased and the bootloader waits for the `.xgf` over XMODEM-1K at 115200 on this jack. After `UP2;` the jack talks to the bootloader, not CAT. A wrong token (`E1;`), any other command or the timeout disarms. `E3;` while keyed (rear PTT or `TX1`) or tuning; `E2;` if the bootloader is not the known V1.0.00 (checked by CRC-32). Read: `UP0;` not supported, `UP1;` supported, `UP<token>;` armed. See the note below. |
 | `PS` | `PS0` | `PS1;` | power. `PS0` replies `PS0;`, then shuts down like the power key (PA off, 1 s, PWR_EN released). The unit cannot be switched on over CAT. |
 | `OP` | `OP0`/`OP1` | `OP1;` | PA setting off/on (the "PA" key). With 1 the PA is switched in on the next PTT. |
@@ -57,8 +60,8 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | `TX` | `TX0`/`TX1` | `TX1;` | key the amplifier over CAT, like the rear PTT input. `TX1` keys and must be **repeated before the timeout (`TO`) runs out**, otherwise the amp drops back to RX by itself. `TX0` releases at once. Rear PTT and CAT keying are OR-ed: either one keys the amp. All protections apply as with the PTT pin. This only switches the amplifier: the radio still has to transmit. Read gives the CAT keying state. |
 | `TO` | `TO1`..`TO600` | `TO010;` | CAT keying timeout in seconds, default 10. Stored in EEPROM (0x010, an address stock does not use). |
 | `BL` | `BL0`/`BL1` | `BL1;` | LCD backlight off/on (LCD_BL on PB3; no dimming). Stored in EEPROM (0x014, an address stock does not use); default on. When off, only `BL1` turns it back on. |
-| `FP` | | `FP<d>,<ccr>;` | fan PWM output (PA9, TIM1 CH2) as set by the stock fan curve: duty in 0.1 % (0..1000) and the raw compare value (0..5000). Example `FP350,1750;` = 35 %. Read only. |
-| `FR` | | `FR<rpm>,<p>;` | fan tachometer (PC9, FAN_SPEED1): speed in RPM assuming 2 pulses per revolution, and tacho pulses per second ×10. Updated about once per second. `FR0,0;` = fan stopped or no tacho signal. Read only. |
+| `FP` | | `FP<d>,<ccr>;` | fan PWM output (PA9, TIM1 CH2) as set by the stock fan curve, also without a fan (the amplifier comes without one): duty in 0.1 % (0..1000) and the raw compare value (0..5000). Example `FP350,1750;` = 35 %. Read only. |
+| `FR` | | `FR<rpm>,<p>;` | fan tachometer (PC9, FAN_SPEED1): speed in RPM assuming 2 pulses per revolution, and tacho pulses per second ×10. Updated about once per second. `FR0,0;` = no fan fitted, fan stopped or no tacho signal. Not tested with a fan yet. Read only. |
 | `PT` | | `PT0;` / `PT1;` | amplifier keyed (debounced rear PTT or CAT `TX1`) |
 | `RA` | | `RA<n0>,…,<n11>;` | raw ADC counts, 12 ranks in stock order (debug/calibration) |
 | `RL` | | `RL<hhhhhh>;` | relay shift register word as last sent (debug) |
@@ -69,7 +72,7 @@ Meters use the stock conversions. Power and SWR readings are peak-held like on t
 
 Bits 0, 1, 3, 4, 5 and 6 are the stock protection trips: the PA is taken out of line at once and
 the flag stays set until PTT is released (stock behaviour). Bits 2 and 7 are warnings only, at the
-limits where the stock display highlights a value.
+limits where the stock display highlights a value. Bit 8 is an OpenXPA125B addition and also a trip.
 
 | Bit | Value | Flag |
 |---|---|---|
@@ -81,6 +84,7 @@ limits where the stock display highlights a value.
 | 5 | 0x0020 | ALC out of control |
 | 6 | 0x0040 | over driving |
 | 7 | 0x0080 | over temperature, > 70 °C (warning) |
+| 8 | 0x0100 | control loop or measurement stopped (trip) |
 
 ### `RA` rank order
 

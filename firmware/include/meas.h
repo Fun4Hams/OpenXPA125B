@@ -16,6 +16,7 @@
 #define FAULT_LOW_EFF       0x10u
 #define FAULT_ALC_LOST      0x20u
 #define FAULT_OVER_DRIVE    0x40u
+#define FAULT_CONTROL_STALL 0x100u     /* not in stock: control loop stopped */
 
 #define DAC_ALC_IDLE        2730u      /* ~4.0 V on ACC pin 4 = no reduction */
 
@@ -45,6 +46,13 @@ void meas_pass(const uint16_t *raw);     /* ADC callback */
 /* inputs from the control loop */
 void meas_set_pa_on(bool on);             /* stock g_2000008D (PA ON setting) */
 void meas_set_tuning(bool on);            /* stock g_2000008C */
+
+/* The control loop calls this on every pass (also while a tune blocks). If the
+ * calls stop for MEAS_STALL_PASSES, the interrupt takes the PA out of line, as
+ * PTT release and the CAT timeout are handled by that loop. Supervision starts
+ * with the first call. Counted in passes, so it does not depend on SysTick. */
+#define MEAS_STALL_PASSES 1766u           /* ~0.5 s at 283 us per pass */
+void meas_control_alive(void);
 
 /* outputs */
 extern volatile meas_t meas;

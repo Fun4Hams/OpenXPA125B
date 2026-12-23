@@ -18,7 +18,7 @@ board's net labels and parts, **[inf]** inferred, to be checked on hardware.
 | Bootloader | 0x0800_0000 to 0x0800_3FFF (16 KiB, vendor XMODEM updater). Not part of an update file, never touched by OpenXPA125B |
 | Application | linked at **0x0800_4000**, vector table there (VTOR = 0x08004000) |
 | Initial SP | the bootloader (V1.0.00) only checks `(SP & 0x2FFE0000) == 0x20000000` before it jumps. OpenXPA125B uses 0x2000_8000 and the lower 32 KiB of SRAM; 0x2000_FFF0 holds the CAT update marker (see below) |
-| Watchdog | not used [obs] |
+| Watchdog | not used [obs]. OpenXPA125B: control loop and measurement interrupt supervise each other |
 
 ### Clocks [obs]
 
@@ -187,7 +187,7 @@ OpenXPA125B builds both conversion tables from these models with `tools/gen_temp
 From 40 °C a run-on timer of ≈9 s is (re)started. While it runs the duty cycle is 35 % at 40 °C
 rising linearly to 90 % at 131 °C; otherwise the fan is off.
 
-The fan connector P6 is a 4-pin PC-fan type (GND, VSYS, tacho, PWM). The tacho line FAN_SPEED1 (PC9)
+No fan is fitted from the factory, only the header. The fan connector P6 is a 4-pin PC-fan type (GND, VSYS, tacho, PWM). The tacho line FAN_SPEED1 (PC9)
 has a 1 k pull-up to 3.3 V and a 100 Ω / 1 nF filter. Stock configures PC9 (TIM8 CH4) but never
 reads it. OpenXPA125B samples it once per measurement pass, counts falling edges over ≈1 s windows
 and reports RPM assuming 2 pulses per revolution.
@@ -277,6 +277,8 @@ violation and down otherwise. Times assume ≈3.5 kHz [inf].
 | 0x10 | LOW EFFICIENCY! | Pin > 0.5 W and efficiency < 15 % (not during a tune) | 1562 (≈0.44 s) |
 
 On a trip PA_PEN goes low and the DAC goes to 2730. The fault stays latched until PTT is released.
+OpenXPA125B adds bit 0x100 "CONTROL STALLED!": the control loop has not run for 1766 passes (≈0.5 s), or
+the measurements have stopped for 0.1 s.
 The manual's limits (SWR 3, 25 A, 15 V, 100 °C) are display warnings only; there is no
 over-voltage or over-temperature trip.
 
