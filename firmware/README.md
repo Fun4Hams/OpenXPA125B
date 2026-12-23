@@ -1,7 +1,7 @@
 # OpenXPA125B firmware
 
 Open replacement firmware for the Xiegu XPA125B, with a CAT interface on the rear jack.
-**Status: 1.0.0-rc2**, see [What has been tested](../README.md#what-has-been-tested). It reproduces the stock behaviour: display, front keys,
+**Status: 1.0.0**, see [What has been tested](../README.md#what-has-been-tested). It reproduces the stock behaviour: display, front keys,
 band filter switching (AUTO from the radio's band voltage or MANUAL), TX sequencing, the automatic
 tuner with per-band memory, measurement, protection, ALC and fan, plus the CAT interface.
 

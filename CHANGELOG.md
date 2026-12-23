@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0
+
+* First stable release. The code is the same as 1.0.0-rc2, only the version number has changed.
+* The CAT commands keep their meaning in all 1.x versions.
+* Documentation: test results from the amplifier.
+
 ## 1.0.0-rc2
 
 * A tune measures the antenna with all ATU relays off first and leaves them off if the match is already
