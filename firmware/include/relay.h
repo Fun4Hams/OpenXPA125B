@@ -32,6 +32,11 @@ void relay_set_type(uint8_t t);        /* sends only on change */
 void relay_invalidate_cache(void);     /* forget cached C/L/type (start of tune) */
 
 void relay_apply_atu_word(uint32_t w); /* stored ATU memory, LPF bits kept */
+/* ATU part of the word from/to relay numbers: bit n of l = RLY_Ln, bit n of c =
+ * RLY_Cn (so c rises with the capacitance, unlike the tuner's L/C bytes). */
+uint32_t relay_atu_encode(uint8_t type, uint8_t l, uint8_t c);
+void relay_atu_decode(uint32_t w, uint8_t *type, uint8_t *l, uint8_t *c);
+
 void relay_clear_atu(void);            /* all ATU L/C/type released, LPF kept */
 
 #endif

@@ -236,9 +236,9 @@ is applied if it is valid (0xAA).
 | Bits | Meaning |
 |---|---|
 | 11..5 | LPF select: index n → bit (11 − n), exactly one set |
-| 19..12 | ATU capacitors: C byte bit i → word bit 12 + i |
-| 0, 6, 4, 3, 2, 23, 22, 21 | ATU inductors: L byte bits 0..7 |
-| 20 | ATU network type (C on input or output side) |
+| 19..12 | ATU capacitors: C byte bit i → word bit 12 + i, relay RLY_C(7−i). RLY_C0..C7 = 10, 22, 39, 82, 2×82, 4×82, 8×82, 16×82 pF |
+| 0, 23, 22, 2, 3, 4, 1, 21 | ATU inductors: L byte bits 0..7 = relays RLY_L7..L0 (values are not in the schematic) |
+| 20 | ATU network type: 0 = C on the amplifier side, 1 = C on the antenna side (from the schematic, K22) |
 
 At boot the word is 0 (all relays released), then LPF 6 is selected.
 

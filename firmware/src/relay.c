@@ -141,6 +141,29 @@ void relay_apply_atu_word(uint32_t w)
     send();
 }
 
+/* word bit of RLY_L0..7; RLY_Cn is bit 19 - n, RLY_LC_TYP0 bit 20 */
+static const uint8_t l_bit[8] = {21, 1, 4, 3, 2, 22, 23, 0};
+
+uint32_t relay_atu_encode(uint8_t type, uint8_t l, uint8_t c)
+{
+    uint32_t w = type ? 1UL << 20 : 0;
+    for (int n = 0; n < 8; n++) {
+        if (l & (1U << n)) w |= 1UL << l_bit[n];
+        if (c & (1U << n)) w |= 1UL << (19 - n);
+    }
+    return w;
+}
+
+void relay_atu_decode(uint32_t w, uint8_t *type, uint8_t *l, uint8_t *c)
+{
+    *type = (uint8_t)((w >> 20) & 1U);
+    *l = *c = 0;
+    for (int n = 0; n < 8; n++) {
+        if (w & (1UL << l_bit[n]))   *l |= (uint8_t)(1U << n);
+        if (w & (1UL << (19 - n)))   *c |= (uint8_t)(1U << n);
+    }
+}
+
 void relay_clear_atu(void)
 {
     relay_apply_atu_word(0);

@@ -385,6 +385,47 @@ bool amp_atu_mem_valid(void) { return atu_mem[0] == ATU_MEM_VALID; }
 uint32_t amp_atu_word(void)  { return amp_atu_mem_valid() ? atu_mem_word() : 0; }
 void amp_set_idle_hook(void (*hook)(void)) { idle_hook = hook; }
 
+amp_result_t amp_atu_mem_get(int b, atu_setting_t *s)
+{
+    uint8_t m[4];
+    if (b < 0 || b >= BAND_COUNT) return AMP_RANGE;
+    if (!eeprom_read((uint16_t)(EE_ADDR_ATU_MEM + 4u * (unsigned)b), m, 4))
+        return AMP_NOT_IMPL;
+    s->valid = m[0] == ATU_MEM_VALID;
+    relay_atu_decode(((uint32_t)m[1] << 16) | ((uint32_t)m[2] << 8) | m[3],
+                     &s->type, &s->l, &s->c);
+    return AMP_OK;
+}
+
+amp_result_t amp_atu_mem_set(int b, const atu_setting_t *s)
+{
+    if (b < 0 || b >= BAND_COUNT) return AMP_RANGE;
+    if (amp_tuning()) return AMP_BUSY;
+    /* never switch the relays under PA power; low drive is fine, as in a tune */
+    if (pa_active || ((ptt || ptt_asserted()) &&
+                      (cfg[CFG_PA] || meas.pin_fwd + meas.pin_rev >= 10.0f)))
+        return AMP_BUSY;
+
+    uint16_t addr = (uint16_t)(EE_ADDR_ATU_MEM + 4u * (unsigned)b);
+    uint8_t m[4] = {0xFF, 0xFF, 0xFF, 0xFF};       /* erased */
+    if (s->valid) {
+        /* like stock, the stored word includes the band's LPF bit */
+        uint32_t w = relay_atu_encode(s->type, s->l, s->c) | (1UL << (11 - bands[b].lpf));
+        m[0] = ATU_MEM_VALID;
+        m[1] = (uint8_t)(w >> 16);
+        m[2] = (uint8_t)(w >> 8);
+        m[3] = (uint8_t)w;
+    }
+    if (!eeprom_write(addr, m, 4))
+        return AMP_NOT_IMPL;
+    if (b == last_band) {                          /* band in use */
+        memcpy(atu_mem, m, 4);
+        if (s->valid)
+            relay_apply_atu_word(atu_mem_word());
+    }
+    return AMP_OK;
+}
+
 amp_result_t amp_set_pa(bool on)
 {
     if (tuning) return AMP_BUSY;

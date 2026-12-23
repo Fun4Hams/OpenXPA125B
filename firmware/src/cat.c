@@ -149,6 +149,54 @@ static res_t h_tr(const char *a, size_t n, out_t *o)
     return R_OK;
 }
 
+/* AM: ATU memory of a band, by relay number. "AM;" / "AM<bb>;" read,
+ * "AM<bb>,<type>,<l>,<c>;" set and store, "AM<bb>,-;" erase. The reply has the
+ * same form as the set command, so it can be sent back to restore a setting. */
+static res_t h_am(const char *a, size_t n, out_t *o)
+{
+    uint32_t v[4];
+    int fields = 0;
+    bool erase = false;
+    atu_setting_t s;
+
+    v[0] = (uint32_t)amp_band();
+    for (size_t i = 0; n && i <= n; fields++) {
+        size_t e = i;
+        while (e < n && a[e] != ',') e++;
+        if (fields == 4) return R_SYNTAX;
+        if (fields == 1 && e == n && e - i == 1 && a[i] == '-') erase = true;
+        else if (!parse_u(a + i, e - i, &v[fields])) return R_SYNTAX;
+        i = e + 1;
+    }
+    if (v[0] >= BAND_COUNT) return R_RANGE;
+    if (fields == 4) {
+        if (v[1] > 1 || v[2] > 255 || v[3] > 255) return R_RANGE;
+        s = (atu_setting_t){true, (uint8_t)v[1], (uint8_t)v[2], (uint8_t)v[3]};
+    } else if (erase) {
+        s = (atu_setting_t){false, 0, 0, 0};
+    } else if (fields > 1) {
+        return R_SYNTAX;
+    }
+    if (fields > 1) {
+        res_t r = map(amp_atu_mem_set((int)v[0], &s));
+        if (r != R_OK) return r;
+    }
+    res_t r = map(amp_atu_mem_get((int)v[0], &s));      /* read back from EEPROM */
+    if (r != R_OK) return r;
+    put_u(o, v[0], 2);
+    put_c(o, ',');
+    if (!s.valid) {
+        put_c(o, '-');
+        return R_OK;
+    }
+    put_u(o, s.type, 1);
+    put_c(o, ',');
+    put_u(o, s.l, 3);
+    put_c(o, ',');
+    put_u(o, s.c, 3);
+    return R_OK;
+}
+
 /* BM: band mode 0 manual, 1 auto (band voltage) */
 static res_t h_bm(const char *a, size_t n, out_t *o)
 {
@@ -374,7 +422,7 @@ static const struct {
     {"MT", h_mt}, {"ST", h_st}, {"RA", h_ra}, {"RL", h_rl},
     {"PT", h_pt}, {"PE", h_pe}, {"TR", h_tr},
     {"TX", h_tx}, {"TO", h_to}, {"BL", h_bl}, {"FP", h_fp},
-    {"FR", h_fr}, {"UP", h_up},
+    {"FR", h_fr}, {"UP", h_up}, {"AM", h_am},
 };
 
 static char up(char c) { return (c >= 'a' && c <= 'z') ? (char)(c - 32) : c; }

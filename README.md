@@ -3,7 +3,7 @@
 Open source replacement firmware for the **Xiegu XPA125B** HF/6 m power amplifier, with a
 CAT interface on the rear 3.5 mm jack.
 
-> **Status: 0.3.2, experimental, not yet tested on hardware.** Read the disclaimer below before
+> **Status: 0.3.3, experimental, not yet tested on hardware.** Read the disclaimer below before
 > you flash anything.
 
 It keeps the stock behaviour (display, front keys, band filter switching in AUTO or MANUAL mode,
@@ -12,6 +12,7 @@ a CAT slave interface to:
 
 * switch the amplifier (PA) on and off, and power the unit down
 * control the ATU (on/off, start a tune, read the result)
+* read, set and store the ATU relays of each band by hand, for when the tuner misses the best match
 * choose AUTO (band voltage from the radio) or MANUAL band selection, and set the band
 * read ALC level, input/output SWR, input/output power, temperature, current and voltage
 * read the fault flags: high SWR, high reverse power, high power, over current, over driving,

@@ -60,6 +60,17 @@ uint32_t amp_tune_metric(void);
 uint32_t amp_atu_word(void);           /* current band's stored word, 0 if none */
 bool amp_atu_mem_valid(void);
 
+/* ATU memory of any band by relay number (see relay_atu_encode). Setting it
+ * stores to EEPROM and, for the band in use, switches the relays at once.
+ * Refused while tuning, and while keyed unless the PA setting is off and the
+ * drive is below 10 W (the tuner's own limit for switching under RF). */
+typedef struct {
+    bool valid;
+    uint8_t type, l, c;
+} atu_setting_t;
+amp_result_t amp_atu_mem_get(int band, atu_setting_t *s);
+amp_result_t amp_atu_mem_set(int band, const atu_setting_t *s);   /* !valid = erase */
+
 amp_result_t amp_set_pa(bool on);
 amp_result_t amp_set_atu(bool on);
 amp_result_t amp_request_tune(void);
