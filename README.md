@@ -25,6 +25,10 @@ a CAT slave interface to:
 
 The protocol is described in [`firmware/docs/cat-protocol.md`](firmware/docs/cat-protocol.md).
 
+To control the amplifier over the network, see the companion project
+[ESP32-OpenXPA125B](https://github.com/Fun4Hams/ESP32-OpenXPA125B). An ESP32 on the CAT jack provides a
+web page, REST, WebSocket and MQTT, and can make the amplifier follow the band and PTT of a radio or SDR.
+
 ![Screen](firmware/docs/screen-emulated.png)
 
 Changes between versions are listed in [`CHANGELOG.md`](CHANGELOG.md).
