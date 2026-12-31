@@ -3,7 +3,7 @@
 Open source replacement firmware for the **Xiegu XPA125B** HF/6 m power amplifier, with a
 CAT interface on the rear 3.5 mm jack.
 
-> **Status: 1.0.0.** Tested on one XPA125B at a 12 V supply. A few items are not confirmed on
+> **Status: 1.1.0.** Tested on one XPA125B at a 12 V supply. A few items are not confirmed on
 > hardware yet, see [What has been tested](#what-has-been-tested).
 > Read the disclaimer below before you flash anything.
 
@@ -65,6 +65,7 @@ On one XPA125B at a 12 V supply, with the version it was confirmed with:
 
 | Not confirmed on the amplifier yet | Since |
 |---|---|
+| Live ATU setting without storing (`AP`) | 1.1.0 |
 | A tune that runs but finds no match is not stored | 0.3.4 |
 | PA off when the control loop or the measurement stops | 1.0.0-rc1 |
 | Output power on 6 m, and at 13.8 V | |

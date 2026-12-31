@@ -149,51 +149,85 @@ static res_t h_tr(const char *a, size_t n, out_t *o)
     return R_OK;
 }
 
-/* AM: ATU memory of a band, by relay number. "AM;" / "AM<bb>;" read,
- * "AM<bb>,<type>,<l>,<c>;" set and store, "AM<bb>,-;" erase. The reply has the
- * same form as the set command, so it can be sent back to restore a setting. */
-static res_t h_am(const char *a, size_t n, out_t *o)
+/* "<bb>", "<bb>,<type>,<l>,<c>" or "<bb>,-" (AM, AP). *set: with a setting;
+ * s->valid is then false for "-". An empty argument reads the band in use. */
+static res_t parse_atu(const char *a, size_t n, uint32_t *band, bool *set, atu_setting_t *s)
 {
     uint32_t v[4];
     int fields = 0;
-    bool erase = false;
-    atu_setting_t s;
+    bool none = false;
 
     v[0] = (uint32_t)amp_band();
     for (size_t i = 0; n && i <= n; fields++) {
         size_t e = i;
         while (e < n && a[e] != ',') e++;
         if (fields == 4) return R_SYNTAX;
-        if (fields == 1 && e == n && e - i == 1 && a[i] == '-') erase = true;
+        if (fields == 1 && e == n && e - i == 1 && a[i] == '-') none = true;
         else if (!parse_u(a + i, e - i, &v[fields])) return R_SYNTAX;
         i = e + 1;
     }
     if (v[0] >= BAND_COUNT) return R_RANGE;
     if (fields == 4) {
         if (v[1] > 1 || v[2] > 255 || v[3] > 255) return R_RANGE;
-        s = (atu_setting_t){true, (uint8_t)v[1], (uint8_t)v[2], (uint8_t)v[3]};
-    } else if (erase) {
-        s = (atu_setting_t){false, 0, 0, 0};
+        *s = (atu_setting_t){true, (uint8_t)v[1], (uint8_t)v[2], (uint8_t)v[3]};
+    } else if (none) {
+        *s = (atu_setting_t){false, 0, 0, 0};
     } else if (fields > 1) {
         return R_SYNTAX;
     }
-    if (fields > 1) {
-        res_t r = map(amp_atu_mem_set((int)v[0], &s));
+    *band = v[0];
+    *set = fields > 1;
+    return R_OK;
+}
+
+static void put_atu(out_t *o, uint32_t band, const atu_setting_t *s)
+{
+    put_u(o, band, 2);
+    put_c(o, ',');
+    if (!s->valid) {
+        put_c(o, '-');
+        return;
+    }
+    put_u(o, s->type, 1);
+    put_c(o, ',');
+    put_u(o, s->l, 3);
+    put_c(o, ',');
+    put_u(o, s->c, 3);
+}
+
+/* AM: ATU memory of a band, by relay number. "AM;" / "AM<bb>;" read,
+ * "AM<bb>,<type>,<l>,<c>;" set and store, "AM<bb>,-;" erase. The reply has the
+ * same form as the set command, so it can be sent back to restore a setting. */
+static res_t h_am(const char *a, size_t n, out_t *o)
+{
+    uint32_t band;
+    bool set;
+    atu_setting_t s;
+    res_t r = parse_atu(a, n, &band, &set, &s);
+    if (r == R_OK && set) r = map(amp_atu_mem_set((int)band, &s));
+    if (r == R_OK) r = map(amp_atu_mem_get((int)band, &s));     /* read back from EEPROM */
+    if (r != R_OK) return r;
+    put_atu(o, band, &s);
+    return R_OK;
+}
+
+/* AP: live ATU setting, same form as AM but never stored, and only for the band
+ * in use. "AP;" read, "AP<bb>,<type>,<l>,<c>;" switch the relays now,
+ * "AP<bb>,-;" back to the stored match. */
+static res_t h_ap(const char *a, size_t n, out_t *o)
+{
+    uint32_t band;
+    bool set;
+    atu_setting_t s;
+    if (n) {
+        res_t r = parse_atu(a, n, &band, &set, &s);
+        if (r != R_OK) return r;
+        if (!set) return R_SYNTAX;
+        r = map(amp_atu_live_set((int)band, &s));
         if (r != R_OK) return r;
     }
-    res_t r = map(amp_atu_mem_get((int)v[0], &s));      /* read back from EEPROM */
-    if (r != R_OK) return r;
-    put_u(o, v[0], 2);
-    put_c(o, ',');
-    if (!s.valid) {
-        put_c(o, '-');
-        return R_OK;
-    }
-    put_u(o, s.type, 1);
-    put_c(o, ',');
-    put_u(o, s.l, 3);
-    put_c(o, ',');
-    put_u(o, s.c, 3);
+    band = (uint32_t)amp_atu_live_get(&s);
+    put_atu(o, band, &s);
     return R_OK;
 }
 
@@ -422,7 +456,7 @@ static const struct {
     {"MT", h_mt}, {"ST", h_st}, {"RA", h_ra}, {"RL", h_rl},
     {"PT", h_pt}, {"PE", h_pe}, {"TR", h_tr},
     {"TX", h_tx}, {"TO", h_to}, {"BL", h_bl}, {"FP", h_fp},
-    {"FR", h_fr}, {"UP", h_up}, {"AM", h_am},
+    {"FR", h_fr}, {"UP", h_up}, {"AM", h_am}, {"AP", h_ap},
 };
 
 static char up(char c) { return (c >= 'a' && c <= 'z') ? (char)(c - 32) : c; }

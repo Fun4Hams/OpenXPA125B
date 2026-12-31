@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+* New CAT command `AP`: switches the ATU relays of the band in use without storing, to try settings by hand. The stored
+  match is used again after `AP<bb>,-;`, a band change, a tune or power-off. `AM` stores as before.
+* Checked in a simulation on a PC, not on the amplifier yet.
+
 ## 1.0.0
 
 * First stable release. The code is the same as 1.0.0-rc2, only the version number has changed.

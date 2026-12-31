@@ -24,6 +24,8 @@
  *     checks while the readings are still blanked to 0.
  *   - the control loop and the measurement interrupt watch each other: if
  *     either stops, PA_PEN drops and stays off until PTT is released.
+ *   - a live ATU setting (CAT AP) can take the place of the stored match until
+ *     the band changes, a tune runs or a match is stored. It is never stored.
  *   - the stock FT-817 polling on the CAT jack and the boot-time "hold PWR"
  *     service mode are not ported.
  */
@@ -64,6 +66,8 @@ static bool pwr_released;
 static int  bv_sample;
 static bool bv_phase;
 static uint8_t atu_mem[4];
+static bool atu_live;          /* atu_live_word is used instead of atu_mem */
+static uint32_t atu_live_word;
 
 static volatile bool tuning;
 static volatile bool tune_req;
@@ -144,10 +148,13 @@ static uint32_t atu_mem_word(void)
     return ((uint32_t)atu_mem[1] << 16) | ((uint32_t)atu_mem[2] << 8) | atu_mem[3];
 }
 
-/* the band's stored match, or straight through if there is none */
+/* the live setting, else the band's stored match, or straight through if there
+ * is none */
 static void atu_apply(void)
 {
-    if (atu_mem[0] == ATU_MEM_VALID)
+    if (atu_live)
+        relay_apply_atu_word(atu_live_word);
+    else if (atu_mem[0] == ATU_MEM_VALID)
         relay_apply_atu_word(atu_mem_word());
     else
         relay_clear_atu();
@@ -200,6 +207,7 @@ static void tune(uint32_t carrier_timeout)
     } else if (meas.pin_fwd + meas.pin_rev >= 10.0f) {
         tune_state = TUNE_ABORTED;     /* too much drive for the tune bridge */
     } else {
+        atu_live = false;              /* the search moves the relays from here on */
         pin_set(PIN_TUNE, true);
         pin_set(PIN_ATU_EN, true);
         /* stock leaves ATU_EN on after a tune; make the setting (and the
@@ -266,11 +274,11 @@ static void tx_seq(void)
     if (first_atu) {
         first_atu = false;
         if (cfg[CFG_ATU] == 1) {
-            if (atu_mem[0] != ATU_MEM_VALID) {
+            if (!atu_live && atu_mem[0] != ATU_MEM_VALID) {
                 tune(TUNE_WAIT_PTT);
                 keys_flush();
             } else {
-                relay_apply_atu_word(atu_mem_word());
+                atu_apply();
                 pin_set(PIN_ATU_EN, true);
             }
         }
@@ -432,6 +440,7 @@ void amp_admin(void)
 
     if (last_band != band) {
         last_band = band;
+        atu_live = false;
         atu_mem_load(band);
         atu_apply();
     }
@@ -464,14 +473,39 @@ amp_result_t amp_atu_mem_get(int b, atu_setting_t *s)
     return AMP_OK;
 }
 
+/* never switch the relays under PA power; low drive is fine, as in a tune */
+static bool atu_locked(void)
+{
+    return amp_tuning() || pa_active ||
+           ((ptt || ptt_asserted()) &&
+            (cfg[CFG_PA] || meas.pin_fwd + meas.pin_rev >= 10.0f));
+}
+
+int amp_atu_live_get(atu_setting_t *s)
+{
+    s->valid = atu_live;
+    relay_atu_decode(atu_live_word, &s->type, &s->l, &s->c);
+    return last_band >= 0 ? last_band : band;
+}
+
+amp_result_t amp_atu_live_set(int b, const atu_setting_t *s)
+{
+    /* last_band: the band whose match is loaded. If the band is just changing,
+     * the next control pass would drop the setting again. */
+    if (b < 0 || b >= BAND_COUNT || b != last_band || b != band) return AMP_RANGE;
+    if (!s->valid && !atu_live) return AMP_OK;     /* nothing to end */
+    if (atu_locked()) return AMP_BUSY;
+    atu_live = s->valid;
+    if (s->valid)
+        atu_live_word = relay_atu_encode(s->type, s->l, s->c);
+    atu_apply();
+    return AMP_OK;
+}
+
 amp_result_t amp_atu_mem_set(int b, const atu_setting_t *s)
 {
     if (b < 0 || b >= BAND_COUNT) return AMP_RANGE;
-    if (amp_tuning()) return AMP_BUSY;
-    /* never switch the relays under PA power; low drive is fine, as in a tune */
-    if (pa_active || ((ptt || ptt_asserted()) &&
-                      (cfg[CFG_PA] || meas.pin_fwd + meas.pin_rev >= 10.0f)))
-        return AMP_BUSY;
+    if (atu_locked()) return AMP_BUSY;
 
     uint16_t addr = (uint16_t)(EE_ADDR_ATU_MEM + 4u * (unsigned)b);
     uint8_t m[4] = {0xFF, 0xFF, 0xFF, 0xFF};       /* erased */
@@ -487,6 +521,7 @@ amp_result_t amp_atu_mem_set(int b, const atu_setting_t *s)
         return AMP_NOT_IMPL;
     if (b == last_band) {                          /* band in use */
         memcpy(atu_mem, m, 4);
+        atu_live = false;                          /* the stored one counts now */
         atu_apply();
     }
     return AMP_OK;

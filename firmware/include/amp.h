@@ -73,6 +73,14 @@ typedef struct {
 amp_result_t amp_atu_mem_get(int band, atu_setting_t *s);
 amp_result_t amp_atu_mem_set(int band, const atu_setting_t *s);   /* !valid = erase */
 
+/* Live setting: switches the relays without storing, for the band in use only
+ * (AMP_RANGE for any other). It replaces the stored match, also when keying,
+ * until !valid is set, the band changes, a tune search starts, a match is
+ * stored or erased for this band, or the power goes off. Refused like
+ * amp_atu_mem_set. The getter returns the band; !valid = none. */
+int amp_atu_live_get(atu_setting_t *s);
+amp_result_t amp_atu_live_set(int band, const atu_setting_t *s);
+
 amp_result_t amp_set_pa(bool on);
 amp_result_t amp_set_atu(bool on);
 amp_result_t amp_request_tune(void);
