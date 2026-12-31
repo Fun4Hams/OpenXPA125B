@@ -62,10 +62,10 @@ On one XPA125B at a 12 V supply, with the version it was confirmed with:
 | Firmware update over CAT: `UP` with the confirmation token and a complete upload | 1.0.0-rc2 |
 | Tuning without a carrier ends with "NO CARRIER" and keeps the stored match | 1.0.0-rc2 |
 | 20 minutes of FT8 without a fault or a false "CONTROL STALLED!" | 1.0.0-rc2 |
+| Live ATU setting without storing (`AP`), on 40 m | 1.1.0 |
 
 | Not confirmed on the amplifier yet | Since |
 |---|---|
-| Live ATU setting without storing (`AP`) | 1.1.0 |
 | A tune that runs but finds no match is not stored | 0.3.4 |
 | PA off when the control loop or the measurement stops | 1.0.0-rc1 |
 | Output power on 6 m, and at 13.8 V | |
