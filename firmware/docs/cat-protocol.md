@@ -38,7 +38,7 @@ Settings changed over CAT are stored in the EEPROM exactly like a key press, in 
 | `ID` | | `IDOpenXPA125B;` | identify |
 | `FV` | | `FV1.1.0;` | firmware version |
 | `UP` | `UP1`, then `UP<token>` | `UP1;` | **firmware update, two stages.** `UP1` arms and replies `UP<token>;` (a random number 1000..9999); the display shows "FW UPDATE ARMED". Sending `UP<token>;` within 5 s replies `UP2;` and starts the vendor bootloader's update mode, as if PA + BAND were held at power-on and UPDATE pressed: the application is erased and the bootloader waits for the `.xgf` over XMODEM-1K at 115200 on this jack. After `UP2;` the jack talks to the bootloader, not CAT. A wrong token (`E1;`), any other command or the timeout disarms. `E3;` while keyed (rear PTT or `TX1`) or tuning; `E2;` if the bootloader is not the known V1.0.00 (checked by CRC-32). Read: `UP0;` not supported, `UP1;` supported, `UP<token>;` armed. See the note below. |
-| `PS` | `PS0` | `PS1;` | power. `PS0` replies `PS0;`, then shuts down like the power key (PA off, 1 s, PWR_EN released). The unit cannot be switched on over CAT. |
+| `PS` | `PS0` | `PS1;` | power. `PS0` replies `PS0;`, then shuts down like the power key (PA off, 1 s, PWR_EN released). The unit cannot be switched on over CAT. With the [automatic power-on modification](../../README.md#automatic-power-on-for-remote-operation) `PS0` only restarts it. |
 | `OP` | `OP0`/`OP1` | `OP1;` | PA setting off/on (the "PA" key). With 1 the PA is switched in on the next PTT. |
 | `PE` | | `PE1;` | PA really in line right now (PA_PEN driven) |
 | `AT` | `AT0`/`AT1` | `AT1;` | ATU off/on (the "ATU" key, drives ATU_EN) |
